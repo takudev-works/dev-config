@@ -4,7 +4,6 @@ const options = {
         MD003: { style: 'atx' },
         MD013: false,
         MD024: { siblings_only: true },
-        MD025: false,
         MD028: false,
         MD031: false,
         MD033: false,
