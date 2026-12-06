@@ -598,6 +598,8 @@ v3.1.0 と v4.0.0 のタグは、package.json の版が `3.0.0` のまま打っ�
 
 ## この repo の開発の準備
 
+この repo の構成は `docs/architecture/` に、構成について決めたことと理由は `docs/adr/` にある。
+
 この repo 自身も正本で検査する。ESLint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` の正本を、Prettier・TypeScript・cspell・Vitest は `src/` の正本を読む。正本そのものの中身は `test/` で検査する（どの repo でも検査しないディレクトリが 6 つのツールの除外でそろっていること、commitlint が日本語の subject を通すこと、各 repo の書き方で `dist/` の型が通ることなど）。テストの coverage も、ルートの `vitest.config.mts` で正本を読んで測り、各 repo と同じ閾値（4 つの指標すべてで 95%）を守る。`src/cli/cli.mts` は、テストが子プロセスで dist の `cli.mjs` を動かして確かめていて、子プロセスは測れないので数えない。ビルドの手順（`scripts/`）もテストし、数える。各 repo が呼ぶワークフローの正本なので、`.github/workflows` も actionlint と zizmor で検査する（`validate:workflows`）。
 
 ### ビルド

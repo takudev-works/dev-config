@@ -1,0 +1,96 @@
+# ワークフロー
+
+この repo（dev-config）では、各 repo が呼ぶ再利用できるワークフローと、この repo で回すワークフローを管理する。あわせて、組織の ruleset・CODEOWNERS・Renovate の preset の構成もまとめる。
+
+## 各 repo が呼ぶ再利用できるワークフロー
+
+| ワークフロー | 呼ぶ側のひな形 | 中身 |
+| --- | --- | --- |
+| `reusable-validate.yml` | `org-requirements.yml`（`Org Requirements`、job `dev-config`） | `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査し、`pnpm install --frozen-lockfile` と `pnpm run validate` を回す。PR では、タイトルと base から head までのコミットメッセージを commitlint で検査する |
+| `reusable-claude.yml` | `claude.yml` | issue や PR のコメントに含まれる `@claude` で Claude Code を動かす。書き手が repo の OWNER・MEMBER・COLLABORATOR のときだけ動く |
+| `reusable-dev-env-review.yml` | `dev-env-review.yml`（毎月 1 日 9:00、日本時間） | Claude Code に開発環境と文書を見直させ、ラベル `dev-env-review` の PR を出させる |
+| `reusable-refactor.yml` | `refactor.yml`（毎月 15 日 9:00、日本時間） | Claude Code にリファクタの候補を探させ、ラベル `refactor` の PR を出させる |
+
+- 各 repo からの呼び出し先は、タグのコミットの SHA に `# <タグ>` を添えて固定する
+- `reusable-validate.yml`
+  - check の名前は `dev-config / validate` になる。PR のタイトルを編集したときも検査し直すため、呼ぶ側の `pull_request` の `types` に `edited` を入れる
+  - actionlint・zizmor・shellcheck の版は、repo の `mise.toml` にあるものを優先し、なければワークフローの env の版を使う
+  - actionlint・zizmor の設定の選び方と引数は、手元の lefthook と同じ `dev-config` コマンドで決める
+- Claude Code を動かすワークフローは、呼ぶ側の権限に `id-token: write` を書き、`claude.yml` には `actions: read` も書く。組織の secret `ORG_CLAUDE_CODE_OAUTH_TOKEN` だけを名前で渡す
+- 見直しとリファクタのワークフロー（`reusable-dev-env-review.yml`・`reusable-refactor.yml`）
+  - それぞれ開く PR は 1 本まで。前回の PR が開いていればそのブランチに変更を足し、merge せずに閉じた PR の提案は出し直さない
+  - Claude Code に使わせるツールは `git`・`gh pr`・`gh label`・`pnpm run validate`
+  - 見るものはこの repo の README の節にあり、Claude Code が `node_modules/@takudev-works/dev-config/README.md` から読む
+  - Claude Code の報告は Summary に出す（`display_report: true`）
+
+## 組織の ruleset と CODEOWNERS
+
+- 組織の ruleset `dev-config` は、すべての repo の既定のブランチと `main`・`staging`・`develop` にかかり、次を設定する
+  - check `dev-config / validate` の合格を求める
+  - 承認 1 件と CODEOWNERS のレビューを求める
+  - push で古い承認を取り消す
+  - 会話の解決を求める
+  - merge 方法は merge と squash だけにする
+  - force push とブランチの削除を禁止する
+- 組織の Owner は、この ruleset を迂回できる
+- repo 固有の検査は、repo の ruleset で必須の check にせず、その repo の npm script（`validate:*`）に足す
+- 各 repo の `.github/CODEOWNERS` には `* @t-i-0414` を書く
+
+## この repo で回すワークフロー
+
+| ワークフロー | いつ | 中身 |
+| --- | --- | --- |
+| `org-requirements.yml` | PR と main への push | この repo を `reusable-validate.yml` で検査する |
+| `dev-config-consolidate.yml` | 毎週月曜 9:30（日本時間） | 下の表の 3 つの job を実行する |
+| `release-pr.yml` | 平日 9:00（日本時間） | 版を上げる PR を出す（[release.md](release.md)） |
+| `release-tag.yml` | main への push | タグと GitHub Release を作る（[release.md](release.md)） |
+| `renovate-config.yml` | `src/renovate/` か `renovate.json` が変わった PR | `dist/renovate.json` と `renovate.json` を `renovate-config-validator` で検査する。renovate の版は `RENOVATE_VERSION` に固定する。必須の check にはしない |
+
+`dev-config-consolidate.yml` は、各 repo で重なる設定をこの repo の正本に集め、重複を消す。次の 3 つの job で構成する。
+
+| job | 中身 |
+| --- | --- |
+| `list-repos` | 対象の repo を一覧にする |
+| `consolidate` | 2 つ以上の repo に同じ設定があれば、正本に足す PR を dev-config に出す |
+| `remove-duplicates` | dev-config を入れている各 repo に、その repo が使っている版の正本と重なる設定を消すための PR を出す。除外ファイルは、内容が正本と完全に一致するときだけ消す |
+
+- ほかの repo の読み込みと PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config と claude-config だけ
+- この repo のワークフローも actionlint と zizmor で検査する。checkout には `persist-credentials: false` を付ける
+
+## Renovate の preset
+
+- 各 repo の `renovate.json` では、`github>takudev-works/dev-config//dist/renovate#<タグ>` から preset を読む。この repo だけはタグを付けず、main ブランチの preset を読む
+- Renovate は平日の 9 時より前（日本時間）に動く。lock ファイルの更新は月曜の 9 時より前に実行する
+- PR にはラベル `dependencies` を付け、担当は `t-i-0414` にする。コミットメッセージの先頭は `chore:` とし、脆弱性の PR にはラベル `security` を付ける。同時に開く PR は 5 本まで
+- 公開から 7 日たった版だけを更新対象とし、範囲指定の下限も上げる
+- npm・Python・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
+- major の更新は、承認を待たずに依存ごとの PR で出す
+- TypeScript の更新は 6.1 未満に止める
+
+## 元にした ADR
+
+- [202610150825_per-repo-review-workflow.md](../adr/202610150825_per-repo-review-workflow.md)
+- [202610151746_validate-scripts-and-org-requirements.md](../adr/202610151746_validate-scripts-and-org-requirements.md)
+- [202610151816_renovate-preset.md](../adr/202610151816_renovate-preset.md)
+- [202610151820_renovate-preset-as-base-json.md](../adr/202610151820_renovate-preset-as-base-json.md)
+- [202610161636_canonical-files-under-src.md](../adr/202610161636_canonical-files-under-src.md)
+- [202610161638_consolidate-workflow.md](../adr/202610161638_consolidate-workflow.md)
+- [202610161744_claude-workflow-id-token.md](../adr/202610161744_claude-workflow-id-token.md)
+- [202610181606_remove-duplicates-in-consolidate.md](../adr/202610181606_remove-duplicates-in-consolidate.md)
+- [202610181755_codeowners.md](../adr/202610181755_codeowners.md)
+- [202610181821_org-ruleset.md](../adr/202610181821_org-ruleset.md)
+- [202610190937_claude-reads-ci-logs.md](../adr/202610190937_claude-reads-ci-logs.md)
+- [202610211005_commitlint-pr-in-ci.md](../adr/202610211005_commitlint-pr-in-ci.md)
+- [202610211615_pin-vitest-pair.md](../adr/202610211615_pin-vitest-pair.md)
+- [202610211822_lint-own-workflows.md](../adr/202610211822_lint-own-workflows.md)
+- [202610211823_pass-claude-secret-by-name.md](../adr/202610211823_pass-claude-secret-by-name.md)
+- [202610221020_validate-workflows-and-shell.md](../adr/202610221020_validate-workflows-and-shell.md)
+- [202610221819_ci-uses-dev-config-command.md](../adr/202610221819_ci-uses-dev-config-command.md)
+- [202610231757_cap-typescript.md](../adr/202610231757_cap-typescript.md)
+- [202610251739_renovate-major-without-approval.md](../adr/202610251739_renovate-major-without-approval.md)
+- [202610261029_drop-bun.md](../adr/202610261029_drop-bun.md)
+- [202610291252_group-mise-terraform.md](../adr/202610291252_group-mise-terraform.md)
+- [202610291323_renovate-preset-from-tagged-dist.md](../adr/202610291323_renovate-preset-from-tagged-dist.md)
+- [202611012345_dev-env-review-and-refactor.md](../adr/202611012345_dev-env-review-and-refactor.md)
+- [202611020014_claude-report-in-summary.md](../adr/202611020014_claude-report-in-summary.md)
+- [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)

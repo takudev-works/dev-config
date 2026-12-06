@@ -1,0 +1,108 @@
+# 正本の作り方と配り方
+
+この repo（`@takudev-works/dev-config`）では、共通に使うツールの設定を正本として作り、各 repo へ配る。
+
+```mermaid
+flowchart LR
+  src["src/&lt;ツール&gt;/<br/>正本の元（TS・JSON・YAML・除外ファイル）"] -->|"mise run build（tsc とコピー）"| dist["dist/<br/>平らに並べた正本"]
+  dist -->|git の依存として入れる| repo["各 repo の node_modules/@takudev-works/dev-config/dist/"]
+  repo --> config["repo の設定ファイルから読む<br/>ESLint・cspell・TypeScript・Prettier・markdownlint・Vitest"]
+  repo --> cmd["dev-config コマンドが渡す<br/>textlint・secretlint・commitlint・npm-package-json-lint・actionlint・zizmor"]
+  github["GitHub のタグにある dist/renovate.json"] --> renovate["各 repo の renovate.json"]
+```
+
+## src と dist
+
+- 正本の元になるファイルは、`src/` にあるツールごとのディレクトリ（`src/textlint/` など）に置く
+- ビルドでは、`src/` にある TS（`*.mts`）を `tsc` で JS（`*.mjs`）と型の定義（`*.d.mts`）に変換し、ほかのファイルと一緒に `dist/` の直下へ平らに並べる。同じ名前のファイルがあれば、ビルドを止める
+- 型の定義は、各 repo が import する正本（ESLint・markdownlint・Vitest）にだけ出力する
+- `dist/` はコミットし、npm script の `validate:build` でビルドし直した結果と一致するかを検査する
+- 正本のファイル名は `.` で始めない
+- ESLint の正本はファイル名を `eslint.mjs` とし、`eslint.config.mjs` にしない
+
+## 正本の中身
+
+| ツール | 中身 |
+| --- | --- |
+| markdownlint | `dist/markdownlint-cli2.mjs`。`default: true` ですべてのルールを有効にする。MD003 は `atx` とし、MD024 は同じ階層だけを検査する。MD013・MD028・MD031・MD033・MD034・MD036・MD040・MD041・MD056・MD060 は無効にする。どの repo でも検査しない対象を `ignores` に持つ |
+| cspell | 日本語の文字を検査から外す。どの repo でも検査しない対象と `**/*.local`・`**/*.local.*` を `ignorePaths` に持つ |
+| commitlint | Conventional Commits に従う。`subject-case` は検査しない |
+| secretlint | preset-recommend を使う。手元の開発用 DB の接続文字列だけを許す。除外ファイルは `secretlintignore` |
+| TypeScript | strict 系の設定。既定と同じ項目も省かずに書く |
+| ESLint | `defineConfig()` で書く。`@eslint/js` と typescript-eslint の recommended に、`eslint-config-prettier` を加える |
+| Vitest | coverage はすべての TS（`**/*.{ts,tsx,mts,cts}`）を対象にし、テスト・型の定義・設定ファイル・テスト用のディレクトリ・どの repo でも検査しないディレクトリを外す。4 つの指標すべてで 95% を閾値にする |
+| Prettier | Markdown には `requirePragma` を付け、整形しない |
+| textlint | preset-ja-technical-writing と prh を使う。`sentence-length` は 150 文字までにし、`no-exclamation-question-mark` は無効にする。prh の辞書は空。除外ファイルは `textlintignore` |
+| npm-package-json-lint | package.json のプロパティの型・`name` と `version` の書式・`name` の scope（`@takudev-works/`）・`private: true`・プロパティと依存の重複・依存の並び順を検査する |
+| actionlint・zizmor | `actionlint.yaml` と `zizmor.yml`（`self-repository` を無効にし、`dangerous-triggers` から `claude.yml` を外す） |
+| Renovate | `renovate.json`（詳細は [release.md](release.md)・[workflows.md](workflows.md)） |
+
+- 正本の中身は `test/` のテストで検査し、次の 2 点を確かめる
+  - どの repo でも検査しないディレクトリの一覧が、すべてのツールの除外設定でそろっていること
+  - commitlint が日本語の subject を通すこと
+
+## ツール本体の依存
+
+- ツール本体は、この repo の `dependencies` に範囲指定（`^`）で入れる。各 repo の package.json には書かない
+- ただし、`vitest` と `@vitest/coverage-v8` だけは同じ版に固定する
+- TypeScript の更新は Renovate で 6.1 未満に止める
+
+## dev-config コマンド
+
+- `dev-config <ツール> [引数...]` は、正本の設定ファイルのパスを引数に加えてツールを動かし、その終了コードを返す。対象は actionlint・commitlint・markdownlint・npm-package-json-lint・secretlint・textlint・zizmor
+- 次の 2 点を満たすツールは、`dev-config` コマンドで包まず、repo の設定ファイルから正本を読ませる
+  - repo の設定ファイルから正本を読み込めること
+  - ツールとエディタの拡張が、その設定ファイルを自動で見つけられること
+- repo に `.textlintignore` や `.secretlintignore` があれば、正本の除外設定の末尾にその内容を足したファイルをツールへ渡す
+- actionlint と zizmor は、repo に `.github/actionlint.yaml`・`.github/zizmor.yml` があれば、正本ではなくそちらを使う
+- `dev-config` コマンドを使わず、正本の設定ファイルのパスをツールへ直接渡す書き方も動く
+
+## 各 repo の側
+
+- この repo を `@takudev-works/dev-config` として package.json の devDependencies に入れる
+- package.json の `name` は `@takudev-works/` で始める
+- package manager は pnpm、runtime は Node を使う。`pnpm-workspace.yaml` には `nodeLinker: hoisted` と `minimumReleaseAge: 10080` を書く
+- 検査用の npm script は `validate` と `validate:*` にする。日常的に使うコマンドは `mise.toml` のタスク（`setup`・`validate`）にまとめる
+- Vitest の設定ファイルは `vitest.config.mts` にする
+- markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
+- `.github/CODEOWNERS` に `* @t-i-0414` を書く
+
+## この repo 自身
+
+- この repo 自身も正本で検査する。ESLint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` を読み、Prettier・TypeScript・cspell・Vitest は `src/` を読む
+- `scripts/` の TS は Node でそのまま動かすため、import に拡張子 `.mts` を付ける
+- 日常的に使うコマンドは、`mise.toml` のタスク（`setup`・`validate`・`build`）にまとめる
+
+## 元にした ADR
+
+- [202610131935_markdownlint-config.md](../adr/202610131935_markdownlint-config.md)
+- [202610141014_config-files-without-leading-dot.md](../adr/202610141014_config-files-without-leading-dot.md)
+- [202610141821_markdownlint-cli2-format.md](../adr/202610141821_markdownlint-cli2-format.md)
+- [202610150731_cspell-commitlint-secretlint.md](../adr/202610150731_cspell-commitlint-secretlint.md)
+- [202610150815_commitlint-no-subject-case.md](../adr/202610150815_commitlint-no-subject-case.md)
+- [202610150822_vitest-coverage.md](../adr/202610150822_vitest-coverage.md)
+- [202610151746_validate-scripts-and-org-requirements.md](../adr/202610151746_validate-scripts-and-org-requirements.md)
+- [202610161636_canonical-files-under-src.md](../adr/202610161636_canonical-files-under-src.md)
+- [202610161637_textlint.md](../adr/202610161637_textlint.md)
+- [202610161743_textlintignore.md](../adr/202610161743_textlintignore.md)
+- [202610181755_codeowners.md](../adr/202610181755_codeowners.md)
+- [202610211615_pin-vitest-pair.md](../adr/202610211615_pin-vitest-pair.md)
+- [202610211628_keep-explicit-strict-options.md](../adr/202610211628_keep-explicit-strict-options.md)
+- [202610211648_test-canonical-contents.md](../adr/202610211648_test-canonical-contents.md)
+- [202610220942_dev-config-command.md](../adr/202610220942_dev-config-command.md)
+- [202610220958_typescript-source-and-dist.md](../adr/202610220958_typescript-source-and-dist.md)
+- [202610221020_validate-workflows-and-shell.md](../adr/202610221020_validate-workflows-and-shell.md)
+- [202610221513_markdownlint-js-config.md](../adr/202610221513_markdownlint-js-config.md)
+- [202610221726_split-src-by-tool.md](../adr/202610221726_split-src-by-tool.md)
+- [202610221759_coverage-all-ts.md](../adr/202610221759_coverage-all-ts.md)
+- [202610221907_drop-markdownlint-jsonc.md](../adr/202610221907_drop-markdownlint-jsonc.md)
+- [202610221939_package-scope.md](../adr/202610221939_package-scope.md)
+- [202610231615_zizmor-claude-triggers.md](../adr/202610231615_zizmor-claude-triggers.md)
+- [202610231757_cap-typescript.md](../adr/202610231757_cap-typescript.md)
+- [202610251834_validate-pnpm-repos.md](../adr/202610251834_validate-pnpm-repos.md)
+- [202610251917_dev-config-on-pnpm-node.md](../adr/202610251917_dev-config-on-pnpm-node.md)
+- [202610261029_drop-bun.md](../adr/202610261029_drop-bun.md)
+- [202610261721_pnpm-minimum-release-age.md](../adr/202610261721_pnpm-minimum-release-age.md)
+- [202611012252_mise-tasks.md](../adr/202611012252_mise-tasks.md)
+- [202611281439_cspell-ignore-local-files.md](../adr/202611281439_cspell-ignore-local-files.md)
+- [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
