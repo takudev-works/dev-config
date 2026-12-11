@@ -6,7 +6,7 @@
 flowchart LR
   src["src/&lt;ツール&gt;/<br/>正本の元（TS・JSON・YAML・除外ファイル）"] -->|"mise run build（tsc とコピー）"| dist["dist/<br/>平らに並べた正本"]
   dist -->|git の依存として入れる| repo["各 repo の node_modules/@takudev-works/dev-config/dist/"]
-  repo --> config["repo の設定ファイルから読む<br/>ESLint・cspell・TypeScript・Prettier・markdownlint・Vitest"]
+  repo --> config["repo の設定ファイルから読む<br/>oxlint・cspell・TypeScript・Prettier・markdownlint・Vitest"]
   repo --> cmd["dev-config コマンドが渡す<br/>textlint・secretlint・commitlint・npm-package-json-lint・actionlint・zizmor"]
   github["GitHub のタグにある dist/renovate.json"] --> renovate["各 repo の renovate.json"]
 ```
@@ -15,10 +15,9 @@ flowchart LR
 
 - 正本の元になるファイルは、`src/` にあるツールごとのディレクトリ（`src/textlint/` など）に置く
 - ビルドでは、`src/` にある TS（`*.mts`）を `tsc` で JS（`*.mjs`）と型の定義（`*.d.mts`）に変換し、ほかのファイルと一緒に `dist/` の直下へ平らに並べる。同じ名前のファイルがあれば、ビルドを止める
-- 型の定義は、各 repo が import する正本（ESLint・markdownlint・Vitest）にだけ出力する
+- 型の定義は、各 repo が import する正本（oxlint・markdownlint・Vitest）にだけ出力する
 - `dist/` はコミットし、npm script の `validate:build` でビルドし直した結果と一致するかを検査する
 - 正本のファイル名は `.` で始めない
-- ESLint の正本はファイル名を `eslint.mjs` とし、`eslint.config.mjs` にしない
 
 ## 正本の中身
 
@@ -29,7 +28,7 @@ flowchart LR
 | commitlint | Conventional Commits に従う。`subject-case` は検査しない |
 | secretlint | preset-recommend を使う。手元の開発用 DB の接続文字列だけを許す。除外ファイルは `secretlintignore` |
 | TypeScript | strict 系の設定。既定と同じ項目も省かずに書く |
-| ESLint | `defineConfig()` で書く。`@eslint/js` と typescript-eslint の recommended に、`eslint-config-prettier` を加える |
+| oxlint | `defineConfig()` で書く。plugin の `eslint`・`typescript`・`unicorn`・`oxc` を使い、`correctness` の分類のルールを `error` にする。型情報を使うルール（`typeAware`）も有効にする。どの repo でも検査しないディレクトリを `ignorePatterns` に持つ |
 | Vitest | coverage はすべての TS（`**/*.{ts,tsx,mts,cts}`）を対象にし、テスト・型の定義・設定ファイル・テスト用のディレクトリ・どの repo でも検査しないディレクトリを外す。4 つの指標すべてで 95% を閾値にする |
 | Prettier | Markdown には `requirePragma` を付け、整形しない |
 | textlint | preset-ja-technical-writing と prh を使う。`sentence-length` は 150 文字までにし、`no-exclamation-question-mark` は無効にする。prh の辞書は空。除外ファイルは `textlintignore` |
@@ -45,7 +44,6 @@ flowchart LR
 
 - ツール本体は、この repo の `dependencies` に範囲指定（`^`）で入れる。各 repo の package.json には書かない
 - ただし、`vitest` と `@vitest/coverage-v8` だけは同じ版に固定する
-- TypeScript の更新は Renovate で 6.1 未満に止める
 
 ## dev-config コマンド
 
@@ -64,12 +62,13 @@ flowchart LR
 - package manager は pnpm、runtime は Node を使う。`pnpm-workspace.yaml` には `nodeLinker: hoisted` と `minimumReleaseAge: 10080` を書く
 - 検査用の npm script は `validate` と `validate:*` にする。日常的に使うコマンドは `mise.toml` のタスク（`setup`・`validate`）にまとめる
 - Vitest の設定ファイルは `vitest.config.mts` にする
+- oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`plugins` と `rules` を足す
 - markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
 - `.github/CODEOWNERS` に `* @t-i-0414` を書く
 
 ## この repo 自身
 
-- この repo 自身も正本で検査する。ESLint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` を読み、Prettier・TypeScript・cspell・Vitest は `src/` を読む
+- この repo 自身も正本で検査する。oxlint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` を読み、Prettier・TypeScript・cspell・Vitest は `src/` を読む
 - `scripts/` の TS は Node でそのまま動かすため、import に拡張子 `.mts` を付ける
 - 日常的に使うコマンドは、`mise.toml` のタスク（`setup`・`validate`・`build`）にまとめる
 
@@ -106,3 +105,4 @@ flowchart LR
 - [202611012252_mise-tasks.md](../adr/202611012252_mise-tasks.md)
 - [202611281439_cspell-ignore-local-files.md](../adr/202611281439_cspell-ignore-local-files.md)
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
+- [202612120133_oxlint.md](../adr/202612120133_oxlint.md)

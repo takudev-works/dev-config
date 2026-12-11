@@ -132,7 +132,7 @@ describe('resolveBin', () => {
 
 test('知らないツールの名前では、使い方を出して 2 で終わる', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-  expect(spawned(['eslint']).code).toBe(2);
+  expect(spawned(['oxlint']).code).toBe(2);
   expect(spawned([]).code).toBe(2);
   expect(error).toHaveBeenCalledWith(expect.stringContaining('使い方: dev-config'));
   error.mockRestore();

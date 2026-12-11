@@ -1,8 +1,14 @@
-import js from '@eslint/js';
-import prettier from 'eslint-config-prettier';
-import { defineConfig, globalIgnores } from 'eslint/config';
-import tseslint from 'typescript-eslint';
-export default defineConfig(globalIgnores([
+import { defineConfig } from 'oxlint';
+
+export default defineConfig({
+  plugins: ['eslint', 'typescript', 'unicorn', 'oxc'],
+  categories: {
+    correctness: 'error'
+  },
+  options: {
+    typeAware: true
+  },
+  ignorePatterns: [
     '**/node_modules/**',
     '**/.venv/**',
     '**/venv/**',
@@ -23,4 +29,5 @@ export default defineConfig(globalIgnores([
     '**/.terraform/**',
     '**/.vercel/**',
     '**/.git/**'
-]), js.configs.recommended, tseslint.configs.recommended, prettier);
+  ]
+});

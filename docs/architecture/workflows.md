@@ -65,7 +65,6 @@
 - 公開から 7 日たった版だけを更新対象とし、範囲指定の下限も上げる
 - npm・Python・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
 - major の更新は、承認を待たずに依存ごとの PR で出す
-- TypeScript の更新は 6.1 未満に止める
 
 ## 元にした ADR
 
@@ -94,3 +93,4 @@
 - [202611012345_dev-env-review-and-refactor.md](../adr/202611012345_dev-env-review-and-refactor.md)
 - [202611020014_claude-report-in-summary.md](../adr/202611020014_claude-report-in-summary.md)
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
+- [202612120133_oxlint.md](../adr/202612120133_oxlint.md)

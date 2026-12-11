@@ -112,7 +112,7 @@ jobs:
             2. この repo の README.md を読み、`src/` の各ファイルの役割と、各 repo でどう読み込まれるかを知る
             3. REPOS_DIR の下に、takudev-works の各 repo が clone してある。各 repo の設定のうち、2 つ以上の repo で同じ内容を書いているものを探す。例:
                - `cspell.json` の `words` や `ignorePaths`
-               - `eslint.config.*` の除外や設定
+               - `oxlint.config.*` の除外や設定
                - `.secretlintignore` の行、`.textlintignore` の行のうち、正本に無いもの
                - `renovate.json` の設定や `packageRules`
                - `tsconfig*.json` の `compilerOptions`
@@ -176,7 +176,7 @@ jobs:
             2. 正本を読む。dev-config は、この repo が使っている版が `node_modules/@takudev-works/dev-config` にある（README.md に各ファイルの役割がある）。正本は `node_modules/@takudev-works/dev-config/dist` にある。以下ではこれを「正本のディレクトリ」と書く。比べるのは、dev-config の main ではなく、この版の正本にする（正本にまだ入っていないものを消すと、その repo の検査が落ちるため）
             3. この repo の設定のうち、正本と同じ内容をもう一度書いているものを探す。例:
                - `cspell.json` の `words` や `ignorePaths` のうち、正本のディレクトリの `cspell.json` にあるもの
-               - `eslint.config.*` の除外のうち、正本のディレクトリの `eslint.mjs` にあるもの
+               - `oxlint.config.*` の `ignorePatterns` のうち、正本のディレクトリの `oxlint.mjs` にあるもの
                - `.markdownlint-cli2.mjs` の `ignores` に足したもののうち、正本のディレクトリの `markdownlint-cli2.mjs` の `ignores` にあるもの
                - `vitest.config.*` の coverage の `exclude` に足したもののうち、正本のディレクトリの `vitest.config.mjs` の `exclude` にあるもの
                - `tsconfig*.json` の `compilerOptions` のうち、正本のディレクトリの `tsconfig.json` と同じ値のもの

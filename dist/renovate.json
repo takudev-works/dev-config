@@ -16,11 +16,6 @@
   },
   "packageRules": [
     {
-      "description": "typescript-eslint の peerDependencies が typescript >=4.8.4 <6.1.0 で、それより新しい TS では lint が落ちる。typescript-eslint が対応したら上限を上げる。TypeScript は dev-config の依存なので、どの repo にも効くようにここに置く。",
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "<6.1"
-    },
-    {
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "npm dependencies (non-major)",

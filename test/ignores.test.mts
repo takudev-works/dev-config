@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
-import eslintConfig from '../src/eslint/eslint.mjs';
 import markdownlintOptions from '../src/markdownlint/markdownlint-cli2.mjs';
+import oxlintConfig from '../src/oxlint/oxlint.mjs';
 import { coverage } from '../src/vitest/vitest.config.mjs';
 
 const ignoredDirs = [
@@ -42,11 +42,8 @@ const readLines = async (path: string) =>
 
 const tools: Record<string, () => Promise<string[]>> = {
   cspell: async () => (await readJsonc('cspell/cspell.json')).ignorePaths ?? [],
-  eslint: async () =>
-    eslintConfig
-      .filter((c) => Object.keys(c).every((k) => k === 'ignores' || k === 'name'))
-      .flatMap((c) => c.ignores ?? []),
   markdownlint: async () => markdownlintOptions.ignores,
+  oxlint: async () => oxlintConfig.ignorePatterns ?? [],
   secretlint: () => readLines('secretlint/secretlintignore'),
   textlint: () => readLines('textlint/textlintignore'),
   vitest: async () => coverage.exclude.filter((pattern) => /^\*\*\/[^*{]+\/\*\*$/.test(pattern))
