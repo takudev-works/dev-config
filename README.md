@@ -12,7 +12,7 @@ takudev-works の各 repo で共通に使う開発の設定と CI のワーク�
 | `dist/secretlintrc.json` | secretlint | preset-recommend。ローカルの開発用 DB の接続文字列だけ許す |
 | `dist/secretlintignore` | secretlint | どの repo でも検査しないもの |
 | `dist/tsconfig.json` | TypeScript | strict 系の型検査の設定。`noEmit` |
-| `dist/eslint.mjs` | ESLint | `@eslint/js` と typescript-eslint の recommended、Prettier と重なるルールの無効化、どの repo でも検査しないもの |
+| `dist/oxlint.mjs` | oxlint | `correctness` の分類のルール（型情報を使うルールを含む）、どの repo でも検査しないもの。repo の `oxlint.config.mts` から読む |
 | `dist/vitest.config.mjs` | Vitest | coverage の設定。置き場所を絞らずにすべての TS（`.ts`・`.tsx`・`.mts`・`.cts`）を対象にし、テスト・型の定義・設定ファイル・どの repo でも検査しないディレクトリを外す。4 つの指標すべてで 95% を閾値にする |
 | `dist/prettierrc.json` | Prettier | 書式。Markdown は整形しない |
 | `dist/textlintrc.json` | textlint | 日本語の文章の検査。preset-ja-technical-writing と prh |
@@ -28,7 +28,7 @@ takudev-works の各 repo で共通に使う開発の設定と CI のワーク�
 
 ファイル名を `.` で始めないのは、git の依存として取り込むときに `.` で始まるファイルが落とされるため（v1.0.0 で起きた）。
 
-v5 以前は、各 repo が `src/` のファイルを読んでいた。v6 で `dist/` に移したので、上げるときは各 repo の `dev-config/src/` と `node_modules/dev-config/src/` を、`dev-config/dist/` と `node_modules/dev-config/dist/` に直す。ESLint の正本は `eslint.config.mjs` から `eslint.mjs` に名前を変えた（「ESLint」を参照）。
+v5 以前は、各 repo が `src/` のファイルを読んでいた。v6 で `dist/` に移したので、上げるときは各 repo の `dev-config/src/` と `node_modules/dev-config/src/` を、`dev-config/dist/` と `node_modules/dev-config/dist/` に直す。ESLint の正本は `eslint.config.mjs` から `eslint.mjs` に名前を変えた（v10 で oxlint に移したので、今は無い）。
 
 v7 で `dist/markdownlint-cli2.jsonc` をやめた。v6.1 までの書き方（`--config` や `.vscode/settings.json` で正本の JSONC を渡す）の repo のために残していたが、どの repo も `.markdownlint-cli2.mjs` で読む形に移ったため。まだ JSONC を渡している repo は、「markdownlint」の書き方に直してから上げる。
 
@@ -40,6 +40,14 @@ v8 で、package の名前を `dev-config` から `@takudev-works/dev-config` �
 - `reusable-validate.yml` の呼び出し先を v8 のタグの SHA にする
 
 v9.1 で、Renovate の preset もほかの正本と同じく、入れた版の `dist/` から読む形にした（「Renovate」を参照）。`src/renovate.json` は v9.1 から無い。`github>takudev-works/dev-config//src/renovate` を読んでいる repo は、`renovate.json` の `extends` を `github>takudev-works/dev-config//dist/renovate#<タグ>` に直す。`<タグ>` は package.json の dev-config と同じタグにする。
+
+v10 で ESLint をやめて oxlint に移したため、この版から `dist/eslint.mjs` は無い。v10 に上げるときは、各 repo（モノレポなら中の package も）で次の点を直す。書き方は「oxlint」を参照。
+
+- `eslint.config.*` を消し、`oxlint.config.mts` を置く。repo だけの除外設定は `ignores` から `ignorePatterns` に移す
+- package.json の scripts と `lefthook.yml` にある `eslint` を `oxlint` に変える
+- `eslint-config-expo` のように repo で入れている ESLint の設定と plugin を外し、oxlint の plugin とルールに置き換える
+- 型情報を使うルール（`no-floating-promises` など）が増えたため、新しく出た違反を直す
+- コードの中の `eslint-disable` コメントは oxlint も読むため、oxlint でルールの名前が違うものだけを直す
 
 v9 で、bun の repo への対応をやめた。v8.2 から、各 repo の package manager を bun から pnpm（runtime は Node）に移し、すべての repo が移ったため。`reusable-validate.yml` は pnpm と Node だけで検査する。まだ bun の repo は、「pnpm と Node」の書き方に移してから上げる。正本の cspell の単語から `bunfig` と `bunx` を外したので、文書にこれらの単語が残っている repo は、repo の `cspell.json` に足す。
 
@@ -68,7 +76,7 @@ gh api repos/takudev-works/dev-config/tags --jq '.[0] | "\(.name) \(.commit.sha)
 
 各 repo の package manager は pnpm、runtime は Node にする。Node と pnpm の版は repo の `mise.toml` に書き（「lefthook」を参照）、package.json の `packageManager` にも `pnpm@<版>` を書く。
 
-ルートの `pnpm-workspace.yaml` に `nodeLinker: hoisted` を書く。pnpm の既定の置き方では、`node_modules/.bin` に入るのが直接の依存（`dev-config`）のコマンドだけになり、eslint・prettier・cspell などが repo から動かないため。
+ルートの `pnpm-workspace.yaml` に `nodeLinker: hoisted` を書く。pnpm の既定の置き方では、`node_modules/.bin` に入るのが直接の依存（`dev-config`）のコマンドだけになり、oxlint・prettier・cspell などが repo から動かないため。
 
 同じファイルに `minimumReleaseAge: 10080` も書く。公開から 7 日（10080 分）たっていない版を、pnpm が入れないようにするため。乗っ取られた版は、公開から数日で見つかって取り下げられることが多い。Renovate の preset も 7 日待つ（「Renovate」を参照）。ただし、手元の `pnpm add`・`pnpm update` と間接の依存は、pnpm の設定でしか止まらない。pnpm の既定は 1 日。`dev-config` は GitHub から入れるので、この設定で止まらない。
 
@@ -97,7 +105,7 @@ minimumReleaseAge: 10080
 
 設定ファイルのパスを渡す必要があるツールは、`dev-config <ツール> [引数...]` で動かす。正本の設定のパスを足してツールを動かし、ツールの終了コードを返す。引数はそのままツールに渡る。
 
-コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（ESLint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツール（除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor など）を包む。
+コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（oxlint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツール（除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor など）を包む。
 
 | `dev-config` の後に書く名前 | 動かすツール | 足す引数 |
 | --- | --- | --- |
@@ -152,9 +160,9 @@ pre-commit:
     textlint:
       glob: '**/*.md'
       run: pnpm exec dev-config textlint {staged_files}
-    eslint:
-      glob: '**/*.{js,mjs,cjs,ts,mts,cts,tsx}'
-      run: pnpm exec eslint --no-warn-ignored {staged_files}
+    oxlint:
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'
+      run: pnpm exec oxlint {staged_files}
     prettier:
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     cspell:
@@ -286,19 +294,37 @@ repo の `tsconfig.json` から正本を `extends` し、`include` や `lib`、`
 }
 ```
 
-### ESLint
+### oxlint
 
-repo の `eslint.config.mjs` で正本を読み、repo だけの除外や設定を後ろに足す。
+repo の `oxlint.config.mts` で正本を `extends` に渡し、repo だけの除外や設定を足す。`"validate:lint": "oxlint"` で動かす。
 
-```js
-import base from '@takudev-works/dev-config/dist/eslint.mjs';
+```ts
+import { defineConfig } from 'oxlint';
+import base from '@takudev-works/dev-config/dist/oxlint.mjs';
 
-export default [...base, { ignores: ['python/**'] }];
+export default defineConfig({
+  extends: [base],
+  ignorePatterns: ['python/**']
+});
 ```
 
-正本の名前を `eslint.config.mjs` にしないのは、typescript-eslint が `eslint.config.*` という名前のファイルの場所から `tsconfigRootDir` を推し量るため。正本がその名前だと、repo のルートではなく `node_modules/@takudev-works/dev-config/dist` を推し量る。
+足すものがなければ、`extends: [base]` だけでよい。`.oxlintrc.json` にしないのは、JSON の設定では `extends` がファイルのパスしか受け付けず、package から正本を読めないため。
 
-TypeScript と typescript-eslint の版は、この repo でそろえて上げる。Expo のように、フレームワークが TypeScript や ESLint の設定を決めている package は、そちらに従う。
+正本では `correctness` 分類のルールを `error` にし、型情報を使うルール（`typeAware`）も有効にする。型情報は、検査するファイルにいちばん近い `tsconfig.json` から `oxlint-tsgolint` が読む。Prettier と重なる書式のルールは `correctness` に無いため、ESLint での `eslint-config-prettier` に当たるものは要らない。
+
+React や Expo のようにほかの plugin が要る package では、その package の `oxlint.config.mts` で正本を `extends` に渡し、`plugins` と `rules` を足す。oxlint は検査するファイルにいちばん近い設定ファイルだけを使い、上の階層の設定とは混ぜない。そのため、モノレポの中の package の設定でも正本を `extends` に渡す必要がある。`plugins` は、`extends` に渡した設定と足した設定の和になる。一方、`options.typeAware` は repo のルートの設定にだけ効くため、package の設定では変えない。
+
+```ts
+import { defineConfig } from 'oxlint';
+import base from '@takudev-works/dev-config/dist/oxlint.mjs';
+
+export default defineConfig({
+  extends: [base],
+  plugins: ['react', 'react-perf', 'jsx-a11y', 'import']
+});
+```
+
+コードの中でルールを止めるときは、`// oxlint-disable-next-line <ルール>` を使い、理由をコメントに書く。
 
 ### Vitest
 
@@ -353,7 +379,6 @@ repo の `renovate.json` で preset を読み、repo だけの事情（base の�
 | 上げ方 | 公開から 7 日たった版だけを上げる。範囲指定（`^` など）の下限も上げる |
 | まとめ方 | npm・Python・GitHub Actions・mise・Terraform のそれぞれで、major 以外を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる。`required_version` と別の PR になると、`required_version` を上げた PR の CI が古い Terraform で動いて落ちるため |
 | major | 承認を待たずに、依存ごとに 1 本ずつ PR を出す。同じ monorepo の package（`vitest` と `@vitest/coverage-v8` など）は、`config:recommended` の決まりで 1 本にまとまる |
-| TypeScript | 6.1 未満に止める。typescript-eslint の peerDependencies が `<6.1.0` で、それより新しい TS では lint が落ちるため |
 | `@takudev-works/dev-config` | 自分たちで出すので、7 日待たない。package.json の版、再利用できるワークフローの呼び出し先の SHA、`renovate.json` の preset のタグを 1 本の PR で上げる |
 | 脆弱性の PR | ラベルを `security` にする |
 
@@ -600,7 +625,7 @@ v3.1.0 と v4.0.0 のタグは、package.json の版が `3.0.0` のまま打っ�
 
 この repo の構成は `docs/architecture/` に、構成について決めたことと理由は `docs/adr/` にある。
 
-この repo 自身も正本で検査する。ESLint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` の正本を、Prettier・TypeScript・cspell・Vitest は `src/` の正本を読む。正本そのものの中身は `test/` で検査する（どの repo でも検査しないディレクトリが 6 つのツールの除外でそろっていること、commitlint が日本語の subject を通すこと、各 repo の書き方で `dist/` の型が通ることなど）。テストの coverage も、ルートの `vitest.config.mts` で正本を読んで測り、各 repo と同じ閾値（4 つの指標すべてで 95%）を守る。`src/cli/cli.mts` は、テストが子プロセスで dist の `cli.mjs` を動かして確かめていて、子プロセスは測れないので数えない。ビルドの手順（`scripts/`）もテストし、数える。各 repo が呼ぶワークフローの正本なので、`.github/workflows` も actionlint と zizmor で検査する（`validate:workflows`）。
+この repo 自身も正本で検査する。oxlint・markdownlint と `dev-config` コマンドで動かすツールは `dist/` の正本を、Prettier・TypeScript・cspell・Vitest は `src/` の正本を読む。正本そのものの中身は `test/` で検査する（どの repo でも検査しないディレクトリが 6 つのツールの除外でそろっていること、commitlint が日本語の subject を通すこと、各 repo の書き方で `dist/` の型が通ることなど）。テストの coverage も、ルートの `vitest.config.mts` で正本を読んで測り、各 repo と同じ閾値（4 つの指標すべてで 95%）を守る。`src/cli/cli.mts` は、テストが子プロセスで dist の `cli.mjs` を動かして確かめていて、子プロセスは測れないので数えない。ビルドの手順（`scripts/`）もテストし、数える。各 repo が呼ぶワークフローの正本なので、`.github/workflows` も actionlint と zizmor で検査する（`validate:workflows`）。
 
 ### ビルド
 
@@ -609,8 +634,8 @@ v3.1.0 と v4.0.0 のタグは、package.json の版が `3.0.0` のまま打っ�
 - `dist/` をコミットするのは、各 repo が git の依存として入れるときに、package manager が依存の `prepare` を動かすとは限らないため（pnpm は、`allowBuilds` で許していない依存の install script を動かさない）。入れるときにビルドできない
 - `scripts/` の TS は、Node が型を取り除いてそのまま動かす。そのため、`scripts/` の中の import には `.mts` を付ける（Node は `.mjs` から `.mts` を探さない）
 - `validate:build` が一時ディレクトリにビルドし直し、`dist/` と違えば落ちる。lefthook も、`src/`・`dist/`・`scripts/`・`tsconfig.build.json` を変えたコミットで同じ検査をする
-- 型の定義は、各 repo が import するもの（ESLint・markdownlint・Vitest の正本）にだけ置く。`src/cli/` のものは `dev-config` コマンドとして動かすだけなので置かない
-- `dist/` は Prettier の対象から外している（`tsc` の出力の書式は Prettier と違う）。ESLint・cspell などは、正本の除外に `dist` があるので対象にならない
+- 型の定義は、各 repo が import するもの（oxlint・markdownlint・Vitest の正本）にだけ置く。`src/cli/` のものは `dev-config` コマンドとして動かすだけなので置かない
+- `dist/` は Prettier の対象から外している（`tsc` の出力の書式は Prettier と違う）。oxlint・cspell などは、正本の除外に `dist` があるので対象にならない
 
 手元では次の順に実行する。
 

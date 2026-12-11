@@ -34,8 +34,8 @@ describe('build', { timeout: 60_000 }, () => {
 
   test('型の定義は、各 repo が import する正本にだけ置く', () => {
     expect(readdirSync(out).filter((name) => name.endsWith('.d.mts'))).toEqual([
-      'eslint.d.mts',
       'markdownlint-cli2.d.mts',
+      'oxlint.d.mts',
       'vitest.config.d.mts'
     ]);
   });
