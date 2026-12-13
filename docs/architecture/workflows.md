@@ -6,7 +6,7 @@
 
 | ワークフロー | 呼ぶ側のひな形 | 中身 |
 | --- | --- | --- |
-| `reusable-validate.yml` | `org-requirements.yml`（`Org Requirements`、job `dev-config`） | `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査し、`pnpm install --frozen-lockfile` と `pnpm run validate` を回す。PR では、タイトルと base から head までのコミットメッセージを commitlint で検査する |
+| `reusable-validate.yml` | `org-requirements.yml`（`Org Requirements`、job `dev-config`） | `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査し、`pnpm install --frozen-lockfile` と `mise run validate` を回す。PR では、タイトルと base から head までのコミットメッセージを commitlint で検査する |
 | `reusable-claude.yml` | `claude.yml` | issue や PR のコメントに含まれる `@claude` で Claude Code を動かす。書き手が repo の OWNER・MEMBER・COLLABORATOR のときだけ動く |
 | `reusable-dev-env-review.yml` | `dev-env-review.yml`（毎月 1 日 9:00、日本時間） | Claude Code に開発環境と文書を見直させ、ラベル `dev-env-review` の PR を出させる |
 | `reusable-refactor.yml` | `refactor.yml`（毎月 15 日 9:00、日本時間） | Claude Code にリファクタの候補を探させ、ラベル `refactor` の PR を出させる |
@@ -16,6 +16,8 @@
   - check の名前は `dev-config / validate` になる。PR のタイトルを編集したときも検査し直すため、呼ぶ側の `pull_request` の `types` に `edited` を入れる
   - actionlint・zizmor・shellcheck の版は、repo の `mise.toml` にあるものを優先し、なければワークフローの env の版を使う
   - actionlint・zizmor の設定の選び方と引数は、手元の lefthook と同じ `dev-config` コマンドで決める
+  - 検査の入口は、repo の `mise.toml` の `[tasks.validate]` にする
+  - root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる
 - Claude Code を動かすワークフローは、呼ぶ側の権限に `id-token: write` を書き、`claude.yml` には `actions: read` も書く。組織の secret `ORG_CLAUDE_CODE_OAUTH_TOKEN` だけを名前で渡す
 - 見直しとリファクタのワークフロー（`reusable-dev-env-review.yml`・`reusable-refactor.yml`）
   - それぞれ開く PR は 1 本まで。前回の PR が開いていればそのブランチに変更を足し、merge せずに閉じた PR の提案は出し直さない
@@ -90,7 +92,9 @@
 - [202610261029_drop-bun.md](../adr/202610261029_drop-bun.md)
 - [202610291252_group-mise-terraform.md](../adr/202610291252_group-mise-terraform.md)
 - [202610291323_renovate-preset-from-tagged-dist.md](../adr/202610291323_renovate-preset-from-tagged-dist.md)
+- [202611012252_mise-tasks.md](../adr/202611012252_mise-tasks.md)
 - [202611012345_dev-env-review-and-refactor.md](../adr/202611012345_dev-env-review-and-refactor.md)
 - [202611020014_claude-report-in-summary.md](../adr/202611020014_claude-report-in-summary.md)
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
+- [202612140226_ci-runs-mise-validate.md](../adr/202612140226_ci-runs-mise-validate.md)

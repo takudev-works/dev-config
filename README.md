@@ -183,7 +183,7 @@ pre-commit:
       run: pnpm exec dev-config zizmor {staged_files}
 ```
 
-shellcheck・actionlint・zizmor は npm のパッケージではないので、この repo の `dependencies` には入れられない。各 repo の `mise.toml` に、Node・pnpm・lefthook と一緒に入れる。シェルスクリプトがまだ無い repo にも入れておく。CI も、`mise.toml` にある版で検査する（「GitHub Actions の部品」を参照）。`[tasks.setup]` と `[tasks.validate]` は、「README」の「開発の準備」で使う。手元で日常的に使うコマンドも、`mise run <タスク>` で動かせるように `mise.toml` のタスクにまとめる（`[tasks.validate]` など）。
+shellcheck・actionlint・zizmor は npm のパッケージではないので、この repo の `dependencies` には入れられない。各 repo の `mise.toml` に、Node・pnpm・lefthook と一緒に入れる。シェルスクリプトがまだ無い repo にも入れておく。CI も、`mise.toml` にある版で検査する（「GitHub Actions の部品」を参照）。`[tasks.setup]` と `[tasks.validate]` は、「README」の「開発の準備」で使う。手元で日常的に使うコマンドも、`mise run <タスク>` で動かせるように `mise.toml` のタスクにまとめる（`[tasks.validate]` など）。CI も `mise run validate` を回すので、`[tasks.validate]` はすべての repo に置く。npm の script に無い検査（ほかの言語の検査など）は、`[tasks.validate]` に足す。
 
 ```toml
 [tools]
@@ -427,7 +427,7 @@ mise run validate  # CI と同じ検査
 
 | ワークフロー | 中身 |
 | --- | --- |
-| `.github/workflows/reusable-validate.yml` | mise で repo の `mise.toml` の版の Node と pnpm などを入れ、`pnpm install --frozen-lockfile` と `pnpm run validate` を回す。その前に、repo の `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査する。PR では、PR のタイトルと PR のコミットメッセージも commitlint で検査する |
+| `.github/workflows/reusable-validate.yml` | mise で repo の `mise.toml` の版の Node と pnpm などを入れ、`pnpm install --frozen-lockfile` と `mise run validate` を回す。root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる。その前に、repo の `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査する。PR では、PR のタイトルと PR のコミットメッセージも commitlint で検査する |
 | `.github/workflows/reusable-claude.yml` | issue や PR のコメントの `@claude` で Claude Code を動かす。書き手が repo の OWNER・MEMBER・COLLABORATOR のときだけ動く |
 | `.github/workflows/reusable-dev-env-review.yml` | Claude Code に repo の開発環境と文書を見直させ、直したほうがよいものを PR で出させる。見るものは「開発環境と文書の見直し」にある |
 | `.github/workflows/reusable-refactor.yml` | Claude Code に、振る舞いを変えずにコードを読みやすく直せるところを探させ、PR で出させる。見るものは「リファクタ」にある |
