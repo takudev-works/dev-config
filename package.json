@@ -32,11 +32,11 @@
     "@vitest/coverage-v8": "5.1.2",
     "cspell": "^10.7.0",
     "markdownlint-cli2": "^0.24.2",
-    "npm-package-json-lint": "^11.3.0",
+    "npm-package-json-lint": "^11.4.0",
     "npm-run-all2": "^9.1.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "secretlint": "^14.1.0",
     "textlint": "^16.1.4",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
@@ -47,6 +47,6 @@
   "devDependencies": {
     "@types/node": "^26.6.11"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.27.0",
   "prettier": "./src/prettier/prettierrc.json"
 }
