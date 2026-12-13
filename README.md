@@ -374,24 +374,35 @@ python_version = "<版>"
 
 `extend` のパスは、`pyproject.toml` のあるディレクトリから見た相対パスで書く（`python/pyproject.toml` なら `../node_modules/...`）。正本の `ruff.toml` には、除外のようなパスの設定を書かない。`extend` で読んだ設定のパスは、正本の置き場所から解かれ、repo のファイルに効かないため。除外は repo の `pyproject.toml` の `extend-exclude` に書く。
 
-package.json の scripts と `mise.toml` には、次のように書く。`pyproject.toml` が repo の直下に無ければ、`cd <ディレクトリ> &&` を前に付ける。
-
-```json
-{
-  "scripts": {
-    "validate:python-format": "ruff format --check",
-    "validate:python-lint": "ruff check",
-    "validate:python-test": "dev-config pytest --cov=src",
-    "validate:python-type": "dev-config mypy src"
-  }
-}
-```
+Python の検査は、package.json の scripts ではなく `mise.toml` のタスクに書く。package.json の scripts には Node のツールだけを置く。`[tasks.validate]` は `depends` で `validate:*` のタスクをまとめ、mise が並べて動かす。npm の script の `validate` は、`validate:npm` のタスクから呼ぶ。`dev-config` コマンドを呼べるよう、`[env]` の `_.path` に `node_modules/.bin` を足す。`pyproject.toml` が repo の直下に無ければ、タスクの `dir` にそのディレクトリを書く。
 
 ```toml
 [tools]
 python = "<版>"
 uv = "<版>"
 ruff = "<版>"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks.validate]
+description = "CI と同じ検査をする"
+depends = ["validate:*"]
+
+[tasks."validate:npm"]
+run = "pnpm run validate"
+
+[tasks."validate:python-format"]
+run = "ruff format --check"
+
+[tasks."validate:python-lint"]
+run = "ruff check"
+
+[tasks."validate:python-test"]
+run = "dev-config pytest --cov=src"
+
+[tasks."validate:python-type"]
+run = "dev-config mypy src"
 ```
 
 ### Prettier

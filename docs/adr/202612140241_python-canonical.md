@@ -9,6 +9,7 @@
 - `dev-config mypy` を足す。`uv run --locked mypy --strict` に引数を足して動かす
 - `dev-config pytest` を足す。`uv run --locked pytest --cov-branch --cov-fail-under=95` に引数を足して動かす。引数に `--cov` が無ければ、動かさずに 2 で終わる
 - mypy・pytest・pytest-cov は、各 project の uv の開発用の依存に入れる
+- Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は `depends = ["validate:*"]` で、npm の script の `validate` を呼ぶ `validate:npm` と一緒にまとめる。タスクから `dev-config` を呼べるよう、`[env]` の `_.path` に `node_modules/.bin` を足す
 - 正本の `ruff.toml` にパスの設定を書かないことを、テストで確かめる
 
 ## 理由
@@ -21,6 +22,8 @@
 - `--cov-branch` を足すのは、Vitest の正本と同じく分岐も数えるため
 - 測る置き場所は repo ごとに違う。渡されないまま動くと、coverage を測らずに通ってしまうので止める
 - mypy と pytest は project の依存を import して検査するので、project の環境で動かす。Python の package なので、project の Python の版と `uv.lock` で版がそろう
+- package.json は Node の project の設定であり、Node と関わらない uv や ruff のコマンドを置くと、言語ごとの境目がぼやける。CI の入口は `mise run validate` なので（202612140226_ci-runs-mise-validate.md）、言語によらない `mise.toml` のタスクで足りる
+- `depends` を `validate:*` にしておけば、`[tasks.validate]` を直さずにタスクを足せる。足したタスクも mise が並べて動かす
 - 選んだルールは、refino の解析サービスで使ってきたものに合わせた
 
 ## 選ばなかった案
@@ -29,4 +32,5 @@
 | --- | --- |
 | ruff も `dev-config ruff` で包み、`--config` を足す | `extend` で読めるのに包むと、エディタの拡張が正本を見つけられない |
 | mypy・pytest も mise で入れる | project の依存を import できる環境で動かす必要があり、project の uv の環境に入れるほうが版がそろう |
+| Python の検査も package.json の scripts（`validate:python-*`）に書く | Node と関わらないコマンドが package.json に混ざる。人が違和感を示した |
 | `dev-config pytest` が `--cov` を足す | 置き場所を渡さない `--cov` は、tests や設定ファイルまで測り、数字がずれる |
