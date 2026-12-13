@@ -1,0 +1,6 @@
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# 全角の文字を指摘させないのは、文字列・docstring・コメントを日本語で書くため
+ignore = ["RUF001", "RUF002", "RUF003"]
