@@ -21,6 +21,8 @@ export const canonical = (name) => {
     }
     return beside;
 };
+// uv の外で動かさないのは、mypy と pytest は project の依存を import して検査し、project の環境でしか動かないため
+const inUv = (...command) => ['run', '--locked', ...command];
 export const ignoreFile = (name, repoOverride, cwd) => {
     const repoPath = join(cwd, repoOverride);
     if (!existsSync(repoPath))
@@ -48,6 +50,18 @@ export const tools = {
     markdownlint: {
         bin: 'markdownlint-cli2',
         options: () => ['--config', canonical('markdownlint-cli2.mjs')]
+    },
+    mypy: {
+        bin: 'uv',
+        options: () => inUv('mypy', '--strict')
+    },
+    pytest: {
+        bin: 'uv',
+        options: () => inUv('pytest', '--cov-branch', '--cov-fail-under=95'),
+        // --cov を足さないのは、pytest-cov は置き場所を渡さないと tests や設定ファイルまで測り、数字がずれるため
+        usageError: (args) => args.some((arg) => arg === '--cov' || arg.startsWith('--cov='))
+            ? undefined
+            : 'dev-config pytest には、測る置き場所を --cov=<パス> で渡す'
     },
     'npm-package-json-lint': {
         bin: 'npmPkgJsonLint',
@@ -87,6 +101,11 @@ export const runTool = ([name, ...args], { cwd = process.cwd(), spawn = spawnSyn
     const tool = name === undefined ? undefined : tools[name];
     if (tool === undefined) {
         console.error(`使い方: dev-config <${Object.keys(tools).join('|')}> [引数...]`);
+        return 2;
+    }
+    const usageError = tool.usageError?.(args);
+    if (usageError !== undefined) {
+        console.error(usageError);
         return 2;
     }
     const result = spawn(resolveBin(tool.bin), [...tool.options(cwd), ...args], {

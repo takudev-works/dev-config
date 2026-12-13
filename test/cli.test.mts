@@ -86,6 +86,46 @@ test('zizmor は、ネットワークを使わず、low より重い指摘だけ
   expect(args).toEqual(expect.arrayContaining(['--offline', '--min-severity', 'low']));
 });
 
+describe('Python のツール', () => {
+  test('mypy は、uv の project の環境で、正本の厳しさ（--strict）を足して動かす', () => {
+    const { code, bin, args } = spawned(['mypy', 'src']);
+    expect(code).toBe(0);
+    expect(bin).toBe('uv');
+    expect(args).toEqual(['run', '--locked', 'mypy', '--strict', 'src']);
+  });
+
+  test.each([['--cov=src'], ['--cov', 'src']])(
+    'pytest は、uv の project の環境で、coverage の 95%% の閾値を足して動かす（%s）',
+    (...cov) => {
+      const { code, bin, args } = spawned(['pytest', ...cov]);
+      expect(code).toBe(0);
+      expect(bin).toBe('uv');
+      expect(args).toEqual([
+        'run',
+        '--locked',
+        'pytest',
+        '--cov-branch',
+        '--cov-fail-under=95',
+        ...cov
+      ]);
+    }
+  );
+
+  test('pytest に測る置き場所が無ければ、動かさずに 2 で終わる', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { code, bin } = spawned(['pytest', 'tests']);
+    expect(code).toBe(2);
+    expect(bin).toBe('');
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('--cov=<パス>'));
+    error.mockRestore();
+  });
+
+  test('ruff の正本には、パスの設定を書かない（repo ではなく正本の置き場所から解かれるため）', () => {
+    const ruff = readFileSync(join(src, 'ruff/ruff.toml'), 'utf8');
+    expect(ruff).not.toMatch(/^\s*(?:extend-)?(?:exclude|include|src|cache-dir)\s*=/m);
+  });
+});
+
 describe('canonical', () => {
   test('src では、tool ごとのディレクトリから正本を探す', () => {
     expect(canonical('prettierrc.json')).toBe(join(src, 'prettier/prettierrc.json'));

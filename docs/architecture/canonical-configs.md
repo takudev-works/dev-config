@@ -31,6 +31,9 @@ flowchart LR
 | oxlint | `defineConfig()` で書く。plugin の `eslint`・`typescript`・`unicorn`・`oxc` を使い、`correctness` の分類のルールを `error` にする。型情報を使うルール（`typeAware`）も有効にする。どの repo でも検査しないディレクトリを `ignorePatterns` に持つ |
 | Vitest | coverage はすべての TS（`**/*.{ts,tsx,mts,cts}`）を対象にし、テスト・型の定義・設定ファイル・テスト用のディレクトリ・どの repo でも検査しないディレクトリを外す。4 つの指標すべてで 95% を閾値にする |
 | Prettier | Markdown には `requirePragma` を付け、整形しない |
+| ruff | `ruff.toml`。`line-length` は 100、lint は `E`・`F`・`I`・`UP`・`B`・`SIM`・`RUF` を選び、`RUF001`・`RUF002`・`RUF003` を無効にする。パスの設定は書かない |
+| mypy | `dev-config mypy` が `--strict` を渡す |
+| pytest | `dev-config pytest` が `--cov-branch --cov-fail-under=95` を渡す |
 | textlint | preset-ja-technical-writing と prh を使う。`sentence-length` は 150 文字までにし、`no-exclamation-question-mark` は無効にする。prh の辞書は空。除外ファイルは `textlintignore` |
 | npm-package-json-lint | package.json のプロパティの型・`name` と `version` の書式・`name` の scope（`@takudev-works/`）・`private: true`・プロパティと依存の重複・依存の並び順を検査する |
 | actionlint・zizmor | `actionlint.yaml` と `zizmor.yml`（`self-repository` を無効にし、`dangerous-triggers` から `claude.yml` を外す） |
@@ -39,6 +42,7 @@ flowchart LR
 - 正本の中身は `test/` のテストで検査し、次の 2 点を確かめる
   - どの repo でも検査しないディレクトリの一覧が、すべてのツールの除外設定でそろっていること
   - commitlint が日本語の subject を通すこと
+  - ruff の正本にパスの設定が無いこと
 
 ## ツール本体の依存
 
@@ -47,7 +51,8 @@ flowchart LR
 
 ## dev-config コマンド
 
-- `dev-config <ツール> [引数...]` は、正本の設定ファイルのパスを引数に加えてツールを動かし、その終了コードを返す。対象は actionlint・commitlint・markdownlint・npm-package-json-lint・secretlint・textlint・zizmor
+- `dev-config <ツール> [引数...]` は、正本の設定ファイルのパスを引数に加えてツールを動かし、その終了コードを返す。対象は actionlint・commitlint・markdownlint・mypy・npm-package-json-lint・pytest・secretlint・textlint・zizmor
+- mypy と pytest は `uv run --locked` を通して、project の uv の環境で動かす。`dev-config pytest` は、引数に `--cov` が無ければ動かさずに 2 で終わる
 - 次の 2 点を満たすツールは、`dev-config` コマンドで包まず、repo の設定ファイルから正本を読ませる
   - repo の設定ファイルから正本を読み込めること
   - ツールとエディタの拡張が、その設定ファイルを自動で見つけられること
@@ -64,6 +69,7 @@ flowchart LR
 - Vitest の設定ファイルは `vitest.config.mts` にする
 - oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`plugins` と `rules` を足す
 - markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
+- Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff は `mise.toml` で入れ、mypy・pytest・pytest-cov は project の uv の開発用の依存に入れる
 - `.github/CODEOWNERS` に `* @t-i-0414` を書く
 
 ## この repo 自身
@@ -106,3 +112,4 @@ flowchart LR
 - [202611281439_cspell-ignore-local-files.md](../adr/202611281439_cspell-ignore-local-files.md)
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
+- [202612140241_python-canonical.md](../adr/202612140241_python-canonical.md)

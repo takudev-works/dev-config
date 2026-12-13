@@ -105,12 +105,14 @@ minimumReleaseAge: 10080
 
 設定ファイルのパスを渡す必要があるツールは、`dev-config <ツール> [引数...]` で動かす。正本の設定のパスを足してツールを動かし、ツールの終了コードを返す。引数はそのままツールに渡る。
 
-コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（oxlint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツール（除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor など）を包む。
+コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（oxlint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツール（除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor、設定ファイルを重ねられない mypy・pytest など）を包む。ruff は `pyproject.toml` の `extend` で正本を読めるので包まない。
 
 | `dev-config` の後に書く名前 | 動かすツール | 足す引数 |
 | --- | --- | --- |
 | `actionlint` | actionlint | `-config-file dist/actionlint.yaml`（repo に `.github/actionlint.yaml` があればそちら） |
 | `commitlint` | commitlint | `--config dist/commitlintrc.json` |
+| `mypy` | mypy（`uv run --locked` を通す） | `--strict`（「Python」を参照） |
+| `pytest` | pytest（`uv run --locked` を通す） | `--cov-branch --cov-fail-under=95`。`--cov=<パス>` が無ければ動かさない（「Python」を参照） |
 | `markdownlint` | markdownlint-cli2 | `--config dist/markdownlint-cli2.mjs`（repo の `.markdownlint-cli2.mjs` も重ねて効く）。repo に `.markdownlint-cli2.mjs` があれば要らないが、plugin dev-config の hook が使うので残している |
 | `npm-package-json-lint` | npm-package-json-lint | `--configFile dist/npmpackagejsonlintrc.json` |
 | `secretlint` | secretlint | `--secretlintrc dist/secretlintrc.json --secretlintignore <除外>` |
@@ -348,6 +350,49 @@ export default defineConfig({
 - 処理は import できる関数に置いてテストし、CLI の入口（`bin/` や `scripts/` のような、外の世界とのやり取りと `process.exit` だけのファイル）は薄くして、repo の `exclude` で外す。外すときは、なぜ外すかを設定ファイルのコメントに書く
 - 子プロセスとして動かしてテストしても、coverage には数えられない。数えたい処理は、テストから関数として呼ぶ
 - 入口と処理を 1 つのファイルに書くときは、入口の部分（`if (import.meta.main) { … }` など）だけを `/* v8 ignore start */`・`/* v8 ignore stop */` で外し、理由をコメントに書く
+
+### Python
+
+Python のある repo では、ruff で lint と書式を、mypy で型を検査し、pytest でテストを回して coverage の閾値（95%）を守る。
+
+- ruff は npm のパッケージではないので、各 repo の `mise.toml` に版を書いて入れる。repo の `pyproject.toml` の `[tool.ruff]` に、`extend` で正本へのパスを書いて読む。ruff もエディタの拡張も `pyproject.toml` から設定を見つけるので、包まずに動かす
+- mypy・pytest・pytest-cov は、project の uv の開発用の依存（`[dependency-groups]` の `dev`）に入れる。project の依存を import して検査するので、project の環境で動かす。`dev-config mypy`・`dev-config pytest` は、`uv run --locked` を通して動かす
+- mypy は設定ファイルを重ねられないので、`dev-config mypy` が正本の厳しさ（`--strict`）を引数で渡す。mypy は引数を設定ファイルの全体の設定より優先し、module ごとの設定（`[[tool.mypy.overrides]]`）は引数より優先する。repo の `pyproject.toml` には、`python_version`・除外・module ごとの例外だけを書く
+- `dev-config pytest` は、`--cov-branch --cov-fail-under=95` を足す。測る置き場所は repo ごとに違うので、`--cov=<パス>` で渡す。渡さないと動かさずに終わる。後ろに `--cov-fail-under=<値>` を書けば、repo の閾値に置き換わる。置き換えるときは、なぜ置き換えるかを書く
+
+```toml
+# pyproject.toml
+[tool.ruff]
+extend = "node_modules/@takudev-works/dev-config/dist/ruff.toml"
+
+[tool.ruff.lint.isort]
+known-first-party = ["<package>"]
+
+[tool.mypy]
+python_version = "<版>"
+```
+
+`extend` のパスは、`pyproject.toml` のあるディレクトリから見た相対パスで書く（`python/pyproject.toml` なら `../node_modules/...`）。正本の `ruff.toml` には、除外のようなパスの設定を書かない。`extend` で読んだ設定のパスは、正本の置き場所から解かれ、repo のファイルに効かないため。除外は repo の `pyproject.toml` の `extend-exclude` に書く。
+
+package.json の scripts と `mise.toml` には、次のように書く。`pyproject.toml` が repo の直下に無ければ、`cd <ディレクトリ> &&` を前に付ける。
+
+```json
+{
+  "scripts": {
+    "validate:python-format": "ruff format --check",
+    "validate:python-lint": "ruff check",
+    "validate:python-test": "dev-config pytest --cov=src",
+    "validate:python-type": "dev-config mypy src"
+  }
+}
+```
+
+```toml
+[tools]
+python = "<版>"
+uv = "<版>"
+ruff = "<版>"
+```
 
 ### Prettier
 
