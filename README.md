@@ -105,12 +105,14 @@ minimumReleaseAge: 10080
 
 設定ファイルのパスを渡す必要があるツールは、`dev-config <ツール> [引数...]` で動かす。正本の設定のパスを足してツールを動かし、ツールの終了コードを返す。引数はそのままツールに渡る。
 
-コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（oxlint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツール（除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor、設定ファイルを重ねられない mypy・pytest など）を包む。ruff は `pyproject.toml` の `extend` で正本を読めるので包まない。
+コマンドで包むかどうかは、repo に置いた設定ファイルの中で正本を読み込めて、しかもツールとエディタの拡張がその設定ファイルを repo から自分で見つけられるかで決める。両方できるツール（oxlint・cspell・TypeScript・Prettier・markdownlint）は、repo の設定ファイルで正本を読み、包まずに動かす。どちらかができないツールを包む。除外ファイルを 1 つしか渡せない textlint・secretlint、repo の外の設定を読めない actionlint・zizmor、設定ファイルを重ねられない mypy・pytest・golangci-lint、coverage の閾値を持たない go test などがあたる。ruff は `pyproject.toml` の `extend` で正本を読めるので包まない。
 
 | `dev-config` の後に書く名前 | 動かすツール | 足す引数 |
 | --- | --- | --- |
 | `actionlint` | actionlint | `-config-file dist/actionlint.yaml`（repo に `.github/actionlint.yaml` があればそちら） |
 | `commitlint` | commitlint | `--config dist/commitlintrc.json` |
+| `go-test` | go test | `-covermode=atomic -coverprofile=<一時ファイル> -coverpkg=./...`。coverage が 95% を下回れば 1 で終わる（「Go」を参照） |
+| `golangci-lint` | golangci-lint の `run` | `--config dist/golangci.yml`（repo に `.golangci.yml` などがあれば渡さない。「Go」を参照） |
 | `mypy` | mypy（`uv run --locked` を通す） | `--strict`（「Python」を参照） |
 | `pytest` | pytest（`uv run --locked` を通す） | `--cov-branch --cov-fail-under=95`。`--cov=<パス>` が無ければ動かさない（「Python」を参照） |
 | `markdownlint` | markdownlint-cli2 | `--config dist/markdownlint-cli2.mjs`（repo の `.markdownlint-cli2.mjs` も重ねて効く）。repo に `.markdownlint-cli2.mjs` があれば要らないが、plugin dev-config の hook が使うので残している |
@@ -404,6 +406,40 @@ run = "dev-config pytest --cov=src"
 run = "dev-config mypy src"
 ```
 
+### Go
+
+Go のある repo では、golangci-lint で lint と書式を検査し、go test でテストを回して coverage の閾値（95%）を守る。
+
+- Go と golangci-lint は、各 repo の `mise.toml` に版を書いて入れる。golangci-lint は、言語の道具（`go.mod` の `tool`）で入れない。golangci-lint の公式の文書が、`go install` や `tool` で入れることを勧めず、配られているバイナリで入れるよう書いているため。`tool` で入れると、golangci-lint の依存が project の依存を書き換え、試されていない組み合わせでビルドされる
+- golangci-lint には別の設定を読み込む仕組みが無いので、`dev-config golangci-lint` が `run --config` で正本を渡す。repo に `.golangci.yml`（`.yaml`・`.toml`・`.json` も）があれば正本を渡さず、repo の設定で置き換える。置き換えるときは、正本を写してから直す
+- 正本は、golangci-lint の既定（`standard`）に、bodyclose・contextcheck・errorlint・exhaustive・gosec・modernize・nilerr・noctx・nolintlint・usestdlibvars を足す。`//nolint` には、対象のルールと理由を書く。書式は gofmt と goimports で検査し、`golangci-lint run` が lint と一緒に回す。直すときは `dev-config golangci-lint --fix` を使う
+- 公開の名前にコメントを求めるルール（revive の該当するルール・godot・godoclint）は入れない。コードコメントには「なぜそうしないか」だけを書くため
+- 正本はパスを `go.mod` のあるディレクトリから解く（`run.relative-path-mode: gomod`）。既定の `cfg` では、正本の置き場所から解かれ、repo のファイルに効かないため
+- go test には coverage の閾値の設定が無いので、`dev-config go-test` が coverage を測り、95% を下回れば 1 で終わる。既定では `-coverpkg=./...` ですべてのパッケージを測る。`main` のような入口は処理を薄く保ち、`-coverpkg` で測るパッケージを渡して外す（`-coverpkg=./internal/...` など）。パッケージを書かなければ `./...` を回す。パッケージは `./` から書く
+- `--cov-fail-under=<値>` を書けば、repo の閾値に置き換わる（go test には渡さない）。置き換えるときは、なぜ置き換えるかを書く
+
+```toml
+[tools]
+go = "<版>"
+golangci-lint = "<版>"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tasks.validate]
+description = "CI と同じ検査をする"
+depends = ["validate:*"]
+
+[tasks."validate:npm"]
+run = "pnpm run validate"
+
+[tasks."validate:go-lint"]
+run = "dev-config golangci-lint ./..."
+
+[tasks."validate:go-test"]
+run = "dev-config go-test -coverpkg=./internal/..."
+```
+
 ### Prettier
 
 package.json の `"prettier"` に `@takudev-works/dev-config/dist/prettierrc.json` を書いて正本を読ませる。CLI もエディタの拡張も、ここから設定を見つける。repo に `.prettierrc` は置かない。
@@ -432,9 +468,10 @@ repo の `renovate.json` で preset を読み、repo だけの事情（base の�
 | 実行の時間 | 平日の 9 時より前（日本時間）。lock ファイルの更新は月曜の 9 時より前 |
 | PR | ラベル `dependencies`、担当は `t-i-0414`（レビュアーは各 repo の CODEOWNERS で付く）、コミットメッセージの頭に `chore:`、同時に開く PR は 5 本まで |
 | 上げ方 | 公開から 7 日たった版だけを上げる。範囲指定（`^` など）の下限も上げる |
-| まとめ方 | npm・Python・GitHub Actions・mise・Terraform のそれぞれで、major 以外を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる。`required_version` と別の PR になると、`required_version` を上げた PR の CI が古い Terraform で動いて落ちるため |
+| まとめ方 | npm・Python・Go・GitHub Actions・mise・Terraform のそれぞれで、major 以外を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる。`required_version` と別の PR になると、`required_version` を上げた PR の CI が古い Terraform で動いて落ちるため |
 | major | 承認を待たずに、依存ごとに 1 本ずつ PR を出す。同じ monorepo の package（`vitest` と `@vitest/coverage-v8` など）は、`config:recommended` の決まりで 1 本にまとまる |
 | `@takudev-works/dev-config` | 自分たちで出すので、7 日待たない。package.json の版、再利用できるワークフローの呼び出し先の SHA、`renovate.json` の preset のタグを 1 本の PR で上げる |
+| Go の module | 上げたあとに `go mod tidy` を回す。major で import のパスが変わるときは、コードの import も書き換える |
 | 脆弱性の PR | ラベルを `security` にする |
 
 1Password CLI（`op`）は、各 repo の `mise.toml` に入れず、Homebrew の cask `1password-cli` で入れる。mise の `op` は Renovate が版を調べる先を持たず、上げられないため。

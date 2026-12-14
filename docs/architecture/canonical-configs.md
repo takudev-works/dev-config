@@ -34,6 +34,8 @@ flowchart LR
 | ruff | `ruff.toml`。`line-length` は 100、lint は `E`・`F`・`I`・`UP`・`B`・`SIM`・`RUF` を選び、`RUF001`・`RUF002`・`RUF003` を無効にする。パスの設定は書かない |
 | mypy | `dev-config mypy` が `--strict` を渡す |
 | pytest | `dev-config pytest` が `--cov-branch --cov-fail-under=95` を渡す |
+| golangci-lint | `golangci.yml`（v2）。lint は既定の `standard` に bodyclose・contextcheck・errorlint・exhaustive・gosec・modernize・nilerr・noctx・nolintlint・usestdlibvars を足す。書式は gofmt と goimports。`run.relative-path-mode` は `gomod` |
+| go test | `dev-config go-test` が coverage を測り、95% を下回れば失敗にする |
 | textlint | preset-ja-technical-writing と prh を使う。`sentence-length` は 150 文字までにし、`no-exclamation-question-mark` は無効にする。prh の辞書は空。除外ファイルは `textlintignore` |
 | npm-package-json-lint | package.json のプロパティの型・`name` と `version` の書式・`name` の scope（`@takudev-works/`）・`private: true`・プロパティと依存の重複・依存の並び順を検査する |
 | actionlint・zizmor | `actionlint.yaml` と `zizmor.yml`（`self-repository` を無効にし、`dangerous-triggers` から `claude.yml` を外す） |
@@ -43,6 +45,7 @@ flowchart LR
   - どの repo でも検査しないディレクトリの一覧が、すべてのツールの除外設定でそろっていること
   - commitlint が日本語の subject を通すこと
   - ruff の正本にパスの設定が無いこと
+  - golangci-lint の正本が、パスを `go.mod` のあるディレクトリから解くこと
 
 ## ツール本体の依存
 
@@ -51,8 +54,10 @@ flowchart LR
 
 ## dev-config コマンド
 
-- `dev-config <ツール> [引数...]` は、正本の設定ファイルのパスを引数に加えてツールを動かし、その終了コードを返す。対象は actionlint・commitlint・markdownlint・mypy・npm-package-json-lint・pytest・secretlint・textlint・zizmor
+- `dev-config <ツール> [引数...]` は、正本の設定ファイルのパスを引数に加えてツールを動かし、その終了コードを返す。対象は actionlint・commitlint・go-test・golangci-lint・markdownlint・mypy・npm-package-json-lint・pytest・secretlint・textlint・zizmor
 - mypy と pytest は `uv run --locked` を通して、project の uv の環境で動かす。`dev-config pytest` は、引数に `--cov` が無ければ動かさずに 2 で終わる
+- `dev-config golangci-lint` は `golangci-lint run` を動かす。repo に `.golangci.yml` などがあれば、正本を渡さない
+- `dev-config go-test` は、`-covermode=atomic` と一時ファイルへの `-coverprofile` を足して go test を動かし、通れば coverage のファイルを数える。`-coverpkg` が無ければ `-coverpkg=./...` を、`./` から始まるパッケージが無ければ `./...` を足す。`--cov-fail-under=<値>` は go test に渡さず、閾値を置き換える。測る文が無ければ 1 で終わる
 - 次の 2 点を満たすツールは、`dev-config` コマンドで包まず、repo の設定ファイルから正本を読ませる
   - repo の設定ファイルから正本を読み込めること
   - ツールとエディタの拡張が、その設定ファイルを自動で見つけられること
@@ -70,6 +75,7 @@ flowchart LR
 - oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`plugins` と `rules` を足す
 - markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
 - Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff・mypy・pytest・pytest-cov は project の uv の開発用の依存に入れ、`mise.toml` では入れない。ruff は `uv run --locked ruff` で動かす。Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は、`depends = ["validate:*"]` で npm の script を呼ぶ `validate:npm` と一緒にまとめる。`[env]` の `_.path` に `node_modules/.bin` を足す
+- Go の project では、Go と golangci-lint を `mise.toml` で入れ、`mise.toml` のタスクで `dev-config golangci-lint`・`dev-config go-test` を動かす。入口の `main` のパッケージは、`-coverpkg` で測るパッケージを渡して外す
 - `.github/CODEOWNERS` に `* @t-i-0414` を書く
 
 ## この repo 自身
@@ -114,3 +120,4 @@ flowchart LR
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
 - [202612140241_python-canonical.md](../adr/202612140241_python-canonical.md)
 - [202612140703_python-tools-in-uv.md](../adr/202612140703_python-tools-in-uv.md)
+- [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)

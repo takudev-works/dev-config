@@ -65,7 +65,8 @@
 - Renovate は平日の 9 時より前（日本時間）に動く。lock ファイルの更新は月曜の 9 時より前に実行する
 - PR にはラベル `dependencies` を付け、担当は `t-i-0414` にする。コミットメッセージの先頭は `chore:` とし、脆弱性の PR にはラベル `security` を付ける。同時に開く PR は 5 本まで
 - 公開から 7 日たった版だけを更新対象とし、範囲指定の下限も上げる
-- npm・Python・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
+- npm・Python・Go・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
+- Go の module を上げたあとに `go mod tidy` を回し、major で import のパスが変わるときはコードの import も書き換える
 - major の更新は、承認を待たずに依存ごとの PR で出す
 
 ## 元にした ADR
@@ -98,3 +99,4 @@
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
 - [202612140226_ci-runs-mise-validate.md](../adr/202612140226_ci-runs-mise-validate.md)
+- [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
