@@ -1,0 +1,29 @@
+version: '2'
+
+# 既定の cfg にしないのは、正本は node_modules の中にあり、パスが repo ではなく正本の置き場所から解かれるため
+run:
+  relative-path-mode: gomod
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - exhaustive
+    - gosec
+    - modernize
+    - nilerr
+    - noctx
+    - nolintlint
+    - usestdlibvars
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+# gofumpt を入れないのは、gofmt より厳しい書式で、どの Go のコードでも使われる gofmt と goimports にそろえるため
+formatters:
+  enable:
+    - gofmt
+    - goimports

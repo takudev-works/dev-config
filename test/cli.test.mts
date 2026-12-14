@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { URL, fileURLToPath } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
-import { canonical, resolveBin, runTool } from '../src/cli/run-tool.mjs';
+import { canonical, goCoverage, resolveBin, runTool } from '../src/cli/run-tool.mjs';
 
 const src = fileURLToPath(new URL('../src/', import.meta.url));
 const cli = fileURLToPath(new URL('../dist/cli.mjs', import.meta.url));
@@ -123,6 +123,105 @@ describe('Python のツール', () => {
   test('ruff の正本には、パスの設定を書かない（repo ではなく正本の置き場所から解かれるため）', () => {
     const ruff = readFileSync(join(src, 'ruff/ruff.toml'), 'utf8');
     expect(ruff).not.toMatch(/^\s*(?:extend-)?(?:exclude|include|src|cache-dir)\s*=/m);
+  });
+});
+
+describe('Go のツール', () => {
+  test('golangci-lint は、repo に設定ファイルが無ければ、正本を --config で渡して run する', () => {
+    const { code, bin, args } = spawned(['golangci-lint', './...']);
+    expect(code).toBe(0);
+    expect(bin).toBe('golangci-lint');
+    expect(args[0]).toBe('run');
+    expect(valueOf(args, '--config')).toMatch(/golangci\.yml$/);
+    expect(args.at(-1)).toBe('./...');
+  });
+
+  test.each(['.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json'])(
+    'golangci-lint は、repo に %s があれば、正本を渡さない',
+    (name) => {
+      const cwd = emptyDir();
+      writeFileSync(join(cwd, name), '');
+      const { args } = spawned(['golangci-lint'], cwd);
+      expect(args).toEqual(['run']);
+    }
+  );
+
+  test('golangci-lint の正本は、パスを go.mod のあるディレクトリから解く（正本の置き場所から解かないため）', () => {
+    const golangci = readFileSync(join(src, 'golangci-lint/golangci.yml'), 'utf8');
+    expect(golangci).toMatch(/^\s+relative-path-mode: gomod$/m);
+  });
+
+  const goTest = (argv: string[], profile: string | undefined, status = 0) => {
+    let args: string[] = [];
+    const spawn = (_bin: string, a: string[]) => {
+      args = a;
+      const path = a
+        .find((arg) => arg.startsWith('-coverprofile='))
+        ?.slice('-coverprofile='.length);
+      if (path !== undefined && profile !== undefined) writeFileSync(path, profile);
+      return { status };
+    };
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const code = runTool(['go-test', ...argv], { cwd: emptyDir(), spawn });
+    const messages = [...log.mock.calls, ...error.mock.calls].flat().join('\n');
+    log.mockRestore();
+    error.mockRestore();
+    return { code, args, messages };
+  };
+
+  const profileOf = (covered: number, uncovered: number) =>
+    ['mode: atomic', `a.go:1.1,2.1 ${covered} 1`, `a.go:3.1,4.1 ${uncovered} 0`].join('\n');
+
+  test('go-test は、すべてのパッケージを測り、coverage が 95% 以上なら通す', () => {
+    const { code, args, messages } = goTest([], profileOf(95, 5));
+    expect(code).toBe(0);
+    expect(args.slice(0, 2)).toEqual(['test', '-covermode=atomic']);
+    expect(args).toContain('-coverpkg=./...');
+    expect(args.at(-1)).toBe('./...');
+    expect(messages).toContain('95.0%');
+  });
+
+  test('go-test は、coverage が 95% を下回れば 1 で終わる', () => {
+    const { code, messages } = goTest([], profileOf(94, 6));
+    expect(code).toBe(1);
+    expect(messages).toContain('94.0%');
+  });
+
+  test('go-test は、repo が渡した -coverpkg とパッケージをそのまま使う', () => {
+    const { args } = goTest(['-coverpkg', './internal/...', '-v'], profileOf(1, 0));
+    expect(args).not.toContain('-coverpkg=./...');
+    expect(args.slice(-4)).toEqual(['-coverpkg', './internal/...', '-v', './...']);
+    const { args: withPackages } = goTest(['./internal/...'], profileOf(1, 0));
+    expect(withPackages.at(-1)).toBe('./internal/...');
+    expect(withPackages.filter((arg) => arg === './...')).toEqual([]);
+  });
+
+  test('go-test は、--cov-fail-under で repo の閾値に置き換え、go test には渡さない', () => {
+    const { code, args } = goTest(['--cov-fail-under=90'], profileOf(94, 6));
+    expect(code).toBe(0);
+    expect(args.some((arg) => arg.startsWith('--cov-fail-under'))).toBe(false);
+  });
+
+  test('go-test は、テストが落ちたら coverage を見ずに、その終了コードで終わる', () => {
+    const { code } = goTest([], undefined, 1);
+    expect(code).toBe(1);
+  });
+
+  test('go-test は、測る文が無ければ 1 で終わる', () => {
+    const { code, messages } = goTest([], 'mode: atomic\n');
+    expect(code).toBe(1);
+    expect(messages).toContain('-coverpkg');
+  });
+
+  test('go-test は、テストのバイナリごとに出る同じ区間を 1 つとして数える', () => {
+    const profile = [
+      'mode: atomic',
+      'a.go:1.1,2.1 3 0',
+      'a.go:1.1,2.1 3 2',
+      'a.go:3.1,4.1 1 0'
+    ].join('\n');
+    expect(goCoverage(profile)).toEqual({ total: 4, percent: 75 });
   });
 });
 
