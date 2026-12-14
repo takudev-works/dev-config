@@ -355,8 +355,8 @@ export default defineConfig({
 
 Python のある repo では、ruff で lint と書式を、mypy で型を検査し、pytest でテストを回して coverage の閾値（95%）を守る。
 
-- ruff は npm のパッケージではないので、各 repo の `mise.toml` に版を書いて入れる。repo の `pyproject.toml` の `[tool.ruff]` に、`extend` で正本へのパスを書いて読む。ruff もエディタの拡張も `pyproject.toml` から設定を見つけるので、包まずに動かす
-- mypy・pytest・pytest-cov は、project の uv の開発用の依存（`[dependency-groups]` の `dev`）に入れる。project の依存を import して検査するので、project の環境で動かす。`dev-config mypy`・`dev-config pytest` は、`uv run --locked` を通して動かす
+- ruff・mypy・pytest・pytest-cov は、project の uv の開発用の依存（`[dependency-groups]` の `dev`）に入れ、`uv.lock` で版を固定する。言語ごとのツールはその言語の道具で入れ、`mise.toml` では入れない。`dev-config mypy`・`dev-config pytest` は、`uv run --locked` を通して動かす
+- repo の `pyproject.toml` の `[tool.ruff]` に、`extend` で正本へのパスを書いて読む。ruff もエディタの拡張も `pyproject.toml` から設定を見つけるので、包まずに `uv run --locked ruff` で動かす
 - mypy は設定ファイルを重ねられないので、`dev-config mypy` が正本の厳しさ（`--strict`）を引数で渡す。mypy は引数を設定ファイルの全体の設定より優先し、module ごとの設定（`[[tool.mypy.overrides]]`）は引数より優先する。repo の `pyproject.toml` には、`python_version`・除外・module ごとの例外だけを書く
 - `dev-config pytest` は、`--cov-branch --cov-fail-under=95` を足す。測る置き場所は repo ごとに違うので、`--cov=<パス>` で渡す。渡さないと動かさずに終わる。後ろに `--cov-fail-under=<値>` を書けば、repo の閾値に置き換わる。置き換えるときは、なぜ置き換えるかを書く
 
@@ -374,13 +374,12 @@ python_version = "<版>"
 
 `extend` のパスは、`pyproject.toml` のあるディレクトリから見た相対パスで書く（`python/pyproject.toml` なら `../node_modules/...`）。正本の `ruff.toml` には、除外のようなパスの設定を書かない。`extend` で読んだ設定のパスは、正本の置き場所から解かれ、repo のファイルに効かないため。除外は repo の `pyproject.toml` の `extend-exclude` に書く。
 
-Python の検査は、package.json の scripts ではなく `mise.toml` のタスクに書く。package.json の scripts には Node のツールだけを置く。`[tasks.validate]` は `depends` で `validate:*` のタスクをまとめ、mise が並べて動かす。npm の script の `validate` は、`validate:npm` のタスクから呼ぶ。`dev-config` コマンドを呼べるよう、`[env]` の `_.path` に `node_modules/.bin` を足す。`pyproject.toml` が repo の直下に無ければ、タスクの `dir` にそのディレクトリを書く。
+Python の検査は、package.json の scripts ではなく `mise.toml` のタスクに書く。package.json の scripts には Node のツールだけを置く。uv には名前を付けたコマンドを動かす仕組みが無いので、言語をまたいで検査を束ねるのは mise に任せる。`[tasks.validate]` は `depends` で `validate:*` のタスクをまとめ、mise が並べて動かす。npm の script の `validate` は、`validate:npm` のタスクから呼ぶ。`dev-config` コマンドを呼べるよう、`[env]` の `_.path` に `node_modules/.bin` を足す。`pyproject.toml` が repo の直下に無ければ、タスクの `dir` にそのディレクトリを書く。
 
 ```toml
 [tools]
 python = "<版>"
 uv = "<版>"
-ruff = "<版>"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
@@ -393,10 +392,10 @@ depends = ["validate:*"]
 run = "pnpm run validate"
 
 [tasks."validate:python-format"]
-run = "ruff format --check"
+run = "uv run --locked ruff format --check"
 
 [tasks."validate:python-lint"]
-run = "ruff check"
+run = "uv run --locked ruff check"
 
 [tasks."validate:python-test"]
 run = "dev-config pytest --cov=src"

@@ -69,7 +69,7 @@ flowchart LR
 - Vitest の設定ファイルは `vitest.config.mts` にする
 - oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`plugins` と `rules` を足す
 - markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
-- Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff は `mise.toml` で入れ、mypy・pytest・pytest-cov は project の uv の開発用の依存に入れる。Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は、`depends = ["validate:*"]` で npm の script を呼ぶ `validate:npm` と一緒にまとめる。`[env]` の `_.path` に `node_modules/.bin` を足す
+- Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff・mypy・pytest・pytest-cov は project の uv の開発用の依存に入れ、`mise.toml` では入れない。ruff は `uv run --locked ruff` で動かす。Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は、`depends = ["validate:*"]` で npm の script を呼ぶ `validate:npm` と一緒にまとめる。`[env]` の `_.path` に `node_modules/.bin` を足す
 - `.github/CODEOWNERS` に `* @t-i-0414` を書く
 
 ## この repo 自身
@@ -113,3 +113,4 @@ flowchart LR
 - [202612061201_record-current-structure.md](../adr/202612061201_record-current-structure.md)
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
 - [202612140241_python-canonical.md](../adr/202612140241_python-canonical.md)
+- [202612140703_python-tools-in-uv.md](../adr/202612140703_python-tools-in-uv.md)
