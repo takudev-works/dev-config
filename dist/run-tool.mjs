@@ -75,7 +75,7 @@ const prepareGoTest = (args) => {
 };
 // uv の外で動かさないのは、mypy と pytest は project の依存を import して検査し、project の環境でしか動かないため
 const inUv = (...command) => ['run', '--locked', ...command];
-export const ignoreFile = (name, repoOverride, cwd) => {
+const ignoreFile = (name, repoOverride, cwd) => {
     const repoPath = join(cwd, repoOverride);
     if (!existsSync(repoPath))
         return canonical(name);
