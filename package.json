@@ -34,7 +34,7 @@
     "markdownlint-cli2": "^0.24.2",
     "npm-package-json-lint": "^11.4.0",
     "npm-run-all2": "^9.1.0",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.2",
     "secretlint": "^14.1.0",
@@ -47,6 +47,6 @@
   "devDependencies": {
     "@types/node": "^26.6.11"
   },
-  "packageManager": "pnpm@12.27.0",
+  "packageManager": "pnpm@12.28.0",
   "prettier": "./src/prettier/prettierrc.json"
 }
