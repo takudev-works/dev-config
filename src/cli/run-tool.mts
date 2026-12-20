@@ -96,7 +96,7 @@ type Spawn = (
   options: { cwd: string; stdio: 'inherit' }
 ) => { status: number | null; error?: Error };
 
-export const ignoreFile = (name: string, repoOverride: string, cwd: string) => {
+const ignoreFile = (name: string, repoOverride: string, cwd: string) => {
   const repoPath = join(cwd, repoOverride);
   if (!existsSync(repoPath)) return canonical(name);
   const merged = join(mkdtempSync(join(tmpdir(), 'dev-config-')), name);
