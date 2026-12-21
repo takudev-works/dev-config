@@ -10,7 +10,8 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      # PR の本文やタイトルの編集（edited）を同じ group に入れないのは、同じコミットに取り消された check が残り、Renovate が自動で merge しなくなるため
+      group: ${{ github.workflow }}-${{ github.event.action == 'edited' && github.run_id || github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
