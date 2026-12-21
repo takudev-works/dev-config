@@ -472,7 +472,8 @@ repo の `renovate.json` で preset を読み、repo だけの事情（base の�
 | major | 承認を待たずに、依存ごとに 1 本ずつ PR を出す。同じ monorepo の package（`vitest` と `@vitest/coverage-v8` など）は、`config:recommended` の決まりで 1 本にまとまる |
 | `@takudev-works/dev-config` | 自分たちで出すので、7 日待たない。package.json の版、再利用できるワークフローの呼び出し先の SHA、`renovate.json` の preset のタグを 1 本の PR で上げる |
 | Go の module | 上げたあとに `go mod tidy` を回す。major で import のパスが変わるときは、コードの import も書き換える |
-| 脆弱性の PR | ラベルを `security` にする |
+| 自動の merge | major 以外の更新と lock ファイルの更新は、必須でないものも含めてすべての check が通ったら、Renovate が次に動いたときに merge する。major、脆弱性の PR、refino の PR は人が merge する |
+| 脆弱性の PR | ラベルを `security` にする。公開から 7 日待たずに出るので、自動では merge しない |
 
 1Password CLI（`op`）は、各 repo の `mise.toml` に入れず、Homebrew の cask `1password-cli` で入れる。mise の `op` は Renovate が版を調べる先を持たず、上げられないため。
 
@@ -626,7 +627,7 @@ jobs:
 - actionlint・zizmor・shellcheck は、repo の `mise.toml` にある版を使う（手元の lefthook と同じ版にするため）。無ければ `reusable-validate.yml` の env の版を使う。どちらの版も Renovate が上げる。actionlint にも、runner の shellcheck ではなくこの版を使わせる
 - zizmor の指摘を、目的上そのままにするときは、理由をコメントに書き、指摘の行に `# zizmor: ignore[<指摘の名前>]` を付ける。`run: |` の中のシェルに書いても効かないので、`run: |` の行に付ける
 - 呼び出したワークフローの check の名前は `<呼び出す側の job> / <呼ばれる側の job>`（`dev-config / validate`）になる。組織の ruleset `dev-config` が、既定のブランチへの merge にこの check の合格を求める。画面には、ワークフロー名を頭に付けた `Org Requirements / dev-config / validate` と出る
-- 組織の ruleset `dev-config` は、全 repo の既定のブランチと `main`・`staging`・`develop` にかかる。この check のほかに、承認 1 件、CODEOWNERS のレビュー、push で古い承認を取り消す、会話の解決、merge 方法は merge と squash、force push と削除の禁止を求める。組織の Owner は常に迂回できるので、自分の PR は迂回して merge する。repo だけの検査は、repo の ruleset で必須の check にせず、その repo の `validate:*` に足す。repo の ruleset を作ると、守るブランチと迂回できる人を組織の ruleset と 2 か所で持つことになるため
+- 組織の ruleset は `dev-config` と `dev-config-review` の 2 つで、全 repo の既定のブランチと `main`・`staging`・`develop` にかかる。`dev-config` は、この check のほかに force push と削除の禁止を求める。`dev-config-review` は、承認 1 件、CODEOWNERS のレビュー、push で古い承認を取り消す、会話の解決、merge 方法は merge と squash を求める。組織の Owner は PR を merge するときにどちらも迂回できるので、自分の PR は迂回して merge する。Renovate は `dev-config-review` だけを迂回できる。repo だけの検査は、repo の ruleset で必須の check にせず、その repo の `validate:*` に足す。repo の ruleset を作ると、守るブランチと迂回できる人を組織の ruleset と 2 か所で持つことになるため
 
 ## 開発環境と文書の見直し
 

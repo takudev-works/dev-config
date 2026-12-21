@@ -10,6 +10,7 @@
   "minimumReleaseAge": "7 days",
   "rangeStrategy": "bump",
   "prConcurrentLimit": 5,
+  "platformAutomerge": false,
   "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
   "lockFileMaintenance": {
     "enabled": true,
@@ -66,9 +67,20 @@
       "groupName": "dev-config",
       "groupSlug": "dev-config",
       "minimumReleaseAge": null
+    },
+    {
+      "description": "major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する。",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
+      "automerge": true
+    },
+    {
+      "description": "refino は merge すると EAS Update や EAS Build が動くので、ほかの repo で様子を見るまで自動で merge しない。",
+      "matchRepositories": ["takudev-works/refino"],
+      "automerge": false
     }
   ],
   "vulnerabilityAlerts": {
-    "labels": ["security"]
+    "labels": ["security"],
+    "automerge": false
   }
 }

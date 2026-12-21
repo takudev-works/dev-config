@@ -17,6 +17,7 @@
   - actionlint・zizmor・shellcheck の版は、repo の `mise.toml` にあるものを優先し、なければワークフローの env の版を使う
   - actionlint・zizmor の設定の選び方と引数は、手元の lefthook と同じ `dev-config` コマンドで決める
   - 検査の入口は、repo の `mise.toml` の `[tasks.validate]` にする
+  - PR に push すると、前のコミットの実行を取り消す。PR のタイトルや本文の編集で動いた実行は、ほかの実行を取り消さず、取り消されもしない
   - root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる
 - Claude Code を動かすワークフローは、呼ぶ側の権限に `id-token: write` を書き、`claude.yml` には `actions: read` も書く。組織の secret `ORG_CLAUDE_CODE_OAUTH_TOKEN` だけを名前で渡す
 - 見直しとリファクタのワークフロー（`reusable-dev-env-review.yml`・`reusable-refactor.yml`）
@@ -27,14 +28,9 @@
 
 ## 組織の ruleset と CODEOWNERS
 
-- 組織の ruleset `dev-config` は、すべての repo の既定のブランチと `main`・`staging`・`develop` にかかり、次を設定する
-  - check `dev-config / validate` の合格を求める
-  - 承認 1 件と CODEOWNERS のレビューを求める
-  - push で古い承認を取り消す
-  - 会話の解決を求める
-  - merge 方法は merge と squash だけにする
-  - force push とブランチの削除を禁止する
-- 組織の Owner は、この ruleset を迂回できる
+- 組織の ruleset は 2 つあり、どちらもすべての repo の既定のブランチと `main`・`staging`・`develop` にかかる。設定の正本は takudev-infra の `terraform/github/organization_ruleset.tf`
+  - `dev-config`: check `dev-config / validate` の合格を求め、force push とブランチの削除を禁止する。迂回できるのは組織の Owner だけ
+  - `dev-config-review`: 承認 1 件、CODEOWNERS のレビュー、会話の解決を求め、push で古い承認を取り消し、merge 方法は merge と squash だけにする。迂回できるのは組織の Owner と Renovate
 - repo 固有の検査は、repo の ruleset で必須の check にせず、その repo の npm script（`validate:*`）に足す
 - 各 repo の `.github/CODEOWNERS` には `* @t-i-0414` を書く
 
@@ -68,6 +64,8 @@
 - npm・Python・Go・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
 - Go の module を上げたあとに `go mod tidy` を回し、major で import のパスが変わるときはコードの import も書き換える
 - major の更新は、承認を待たずに依存ごとの PR で出す
+- major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する（`automerge`）。GitHub の auto-merge は使わない（`platformAutomerge: false`）
+- major、脆弱性の PR、refino の PR は人が merge する
 
 ## 元にした ADR
 
@@ -100,3 +98,4 @@
 - [202612120133_oxlint.md](../adr/202612120133_oxlint.md)
 - [202612140226_ci-runs-mise-validate.md](../adr/202612140226_ci-runs-mise-validate.md)
 - [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
+- [202612220703_renovate-automerge.md](../adr/202612220703_renovate-automerge.md)
