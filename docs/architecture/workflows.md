@@ -65,7 +65,7 @@
 - Go の module を上げたあとに `go mod tidy` を回し、major で import のパスが変わるときはコードの import も書き換える
 - major の更新は、承認を待たずに依存ごとの PR で出す
 - major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する（`automerge`）。GitHub の auto-merge は使わない（`platformAutomerge: false`）
-- major、脆弱性の PR、refino の PR は人が merge する
+- major と脆弱性の PR は人が merge する
 
 ## 元にした ADR
 
@@ -99,3 +99,4 @@
 - [202612140226_ci-runs-mise-validate.md](../adr/202612140226_ci-runs-mise-validate.md)
 - [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
 - [202612220703_renovate-automerge.md](../adr/202612220703_renovate-automerge.md)
+- [202612220732_renovate-automerge-refino.md](../adr/202612220732_renovate-automerge-refino.md)
