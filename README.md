@@ -648,7 +648,7 @@ Claude Code は、この節を `node_modules/@takudev-works/dev-config/README.md
 
 - 依存とツールの版（Renovate）
 - 正本と重なる設定（「正本と各 repo の重なりを片付ける」）
-- Claude の設定（CLAUDE.md、`.claude/`。claude-config の `settings-review`）
+- Claude の設定（CLAUDE.md、`.claude/`。手元の定期タスク「毎週の整合性チェック」）
 - 手元のマシンの状態（GitHub Actions からは見えない）
 - コードの書き方（「リファクタ」）
 
@@ -678,16 +678,12 @@ Claude Code は、この節を `node_modules/@takudev-works/dev-config/README.md
 
 ## 正本と各 repo の重なりを片付ける
 
-`.github/workflows/dev-config-consolidate.yml` が毎週月曜 9:30（日本時間）に、takudev-works の repo を見て次の 2 つを行う。各 repo にワークフローを置かなくてよいように、dev-config の 1 か所で回す。
+手元の Mac の Claude の定期タスク「毎週の整合性チェック」が、毎週月曜に takudev-works の repo を読んで次の 2 つを探し、報告する。PR は、人が報告に返事をしたあとに出す。
 
-| job | 中身 |
-| --- | --- |
-| `consolidate` | 2 つ以上の repo に同じ設定があれば、正本に足す PR を dev-config に出す |
-| `remove-duplicates` | dev-config を入れている repo ごとに、その repo が使っている版の正本と重なる設定を消す PR を、その repo に出す |
+- 2 つ以上の repo に同じ内容で書かれていて、正本に寄せられる設定
+- dev-config を入れている各 repo に書かれていて、その repo が使っている版の正本と重なる設定
 
-`remove-duplicates` が dev-config の main ではなく各 repo が使っている版と比べるのは、正本にまだ入っていないものを消すと、その repo の検査が落ちるため。そのため、正本に寄せた設定が各 repo から消えるのは、寄せる PR を merge してタグを打ち、各 repo がその版を入れた後の実行になる。
-
-ほかの private な repo を読み、PR を出すために、組織の GitHub App `takudev-dev-config` を使う。権限は Contents と Pull requests の Read and write。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` に入れてある。読めるのは dev-config と、`settings-review` で使う claude-config だけ。
+dev-config の main ではなく各 repo が使っている版と比べるのは、正本にまだ入っていないものを消すと、その repo の検査が落ちるため。そのため、正本に寄せた設定を各 repo から消すのは、寄せる PR を merge してタグを打ち、各 repo がその版を入れた後になる。
 
 ## 名前の付け方
 
