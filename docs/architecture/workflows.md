@@ -45,7 +45,7 @@
 | `renovate-config.yml` | `src/renovate/` か `renovate.json` が変わった PR | `dist/renovate.json` と `renovate.json` を `renovate-config-validator` で検査する。renovate の版は `RENOVATE_VERSION` に固定する。必須の check にはしない |
 
 - 各 repo で重なる設定を探す作業は、GitHub Actions ではなく、手元の Mac の Claude の定期タスク「毎週の整合性チェック」が毎週月曜に行う。定期タスクは報告だけをし、PR は人が返事をしたあとに出す
-- `release-pr.yml` の PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config と claude-config だけ
+- `release-pr.yml` の PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config だけ
 - この repo のワークフローも actionlint と zizmor で検査する。checkout には `persist-credentials: false` を付ける
 
 ## Renovate の preset
@@ -95,3 +95,4 @@
 - [202612220732_renovate-automerge-refino.md](../adr/202612220732_renovate-automerge-refino.md)
 - [202612222256_validate-skip-closed-pr.md](../adr/202612222256_validate-skip-closed-pr.md)
 - [202612222308_drop-consolidate-workflow.md](../adr/202612222308_drop-consolidate-workflow.md)
+- [202612230020_app-secret-only-dev-config.md](../adr/202612230020_app-secret-only-dev-config.md)
