@@ -5,8 +5,6 @@ on:
 
 jobs:
   validate:
-    # 閉じた PR を検査しないのは、merge のあとに bot が本文を編集すると動き、消えたブランチのコミットを読めずに落ちるため
-    if: github.event_name != 'pull_request' || github.event.pull_request.state == 'open'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 20
     permissions:
