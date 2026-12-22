@@ -77,6 +77,7 @@ flowchart LR
 - Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff・mypy・pytest・pytest-cov は project の uv の開発用の依存に入れ、`mise.toml` では入れない。ruff は `uv run --locked ruff` で動かす。Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は、`depends = ["validate:*"]` で npm の script を呼ぶ `validate:npm` と一緒にまとめる。`[env]` の `_.path` に `node_modules/.bin` を足す
 - Go の project では、Go と golangci-lint を `mise.toml` で入れ、`mise.toml` のタスクで `dev-config golangci-lint`・`dev-config go-test` を動かす。入口の `main` のパッケージは、`-coverpkg` で測るパッケージを渡して外す
 - `.github/CODEOWNERS` に `* @t-i-0414` を書く
+- README に「開発の準備」の節を置き、`mise trust` → `mise install` → `mise run setup` → `mise run validate` の手順を書く。ひな形は、この repo の README にある
 
 ## この repo 自身
 
@@ -97,6 +98,7 @@ flowchart LR
 - [202610161637_textlint.md](../adr/202610161637_textlint.md)
 - [202610161743_textlintignore.md](../adr/202610161743_textlintignore.md)
 - [202610181755_codeowners.md](../adr/202610181755_codeowners.md)
+- [202610181920_readme-dev-setup-template.md](../adr/202610181920_readme-dev-setup-template.md)
 - [202610211615_pin-vitest-pair.md](../adr/202610211615_pin-vitest-pair.md)
 - [202610211628_keep-explicit-strict-options.md](../adr/202610211628_keep-explicit-strict-options.md)
 - [202610211648_test-canonical-contents.md](../adr/202610211648_test-canonical-contents.md)
