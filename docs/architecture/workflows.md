@@ -40,20 +40,12 @@
 | ワークフロー | いつ | 中身 |
 | --- | --- | --- |
 | `org-requirements.yml` | PR と main への push | この repo を `reusable-validate.yml` で検査する |
-| `dev-config-consolidate.yml` | 毎週月曜 9:30（日本時間） | 下の表の 3 つの job を実行する |
 | `release-pr.yml` | 平日 9:00（日本時間） | 版を上げる PR を出す（[release.md](release.md)） |
 | `release-tag.yml` | main への push | タグと GitHub Release を作る（[release.md](release.md)） |
 | `renovate-config.yml` | `src/renovate/` か `renovate.json` が変わった PR | `dist/renovate.json` と `renovate.json` を `renovate-config-validator` で検査する。renovate の版は `RENOVATE_VERSION` に固定する。必須の check にはしない |
 
-`dev-config-consolidate.yml` は、各 repo で重なる設定をこの repo の正本に集め、重複を消す。次の 3 つの job で構成する。
-
-| job | 中身 |
-| --- | --- |
-| `list-repos` | 対象の repo を一覧にする |
-| `consolidate` | 2 つ以上の repo に同じ設定があれば、正本に足す PR を dev-config に出す |
-| `remove-duplicates` | dev-config を入れている各 repo に、その repo が使っている版の正本と重なる設定を消すための PR を出す。除外ファイルは、内容が正本と完全に一致するときだけ消す |
-
-- ほかの repo の読み込みと PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config と claude-config だけ
+- 各 repo で重なる設定を探す作業は、GitHub Actions ではなく、手元の Mac の Claude の定期タスク「毎週の整合性チェック」が毎週月曜に行う。定期タスクは報告だけをし、PR は人が返事をしたあとに出す
+- `release-pr.yml` の PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config と claude-config だけ
 - この repo のワークフローも actionlint と zizmor で検査する。checkout には `persist-credentials: false` を付ける
 
 ## Renovate の preset
@@ -102,3 +94,4 @@
 - [202612220703_renovate-automerge.md](../adr/202612220703_renovate-automerge.md)
 - [202612220732_renovate-automerge-refino.md](../adr/202612220732_renovate-automerge-refino.md)
 - [202612222256_validate-skip-closed-pr.md](../adr/202612222256_validate-skip-closed-pr.md)
+- [202612222308_drop-consolidate-workflow.md](../adr/202612222308_drop-consolidate-workflow.md)
