@@ -5,6 +5,8 @@ on:
 
 jobs:
   validate:
+    # 閉じた PR で動かさないのは、merge 後の編集（edited）でも起動し、merge 先のブランチが checkout されて commitlint が必ず失敗するため
+    if: github.event.pull_request.state != 'closed'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 20
     permissions:

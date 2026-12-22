@@ -18,6 +18,7 @@
   - actionlint・zizmor の設定の選び方と引数は、手元の lefthook と同じ `dev-config` コマンドで決める
   - 検査の入口は、repo の `mise.toml` の `[tasks.validate]` にする
   - PR に push すると、前のコミットの実行を取り消す。PR のタイトルや本文の編集で動いた実行は、ほかの実行を取り消さず、取り消されもしない
+  - 閉じた PR（merge した PR を含む）の編集では、job を skip する
   - root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる
 - Claude Code を動かすワークフローは、呼ぶ側の権限に `id-token: write` を書き、`claude.yml` には `actions: read` も書く。組織の secret `ORG_CLAUDE_CODE_OAUTH_TOKEN` だけを名前で渡す
 - 見直しとリファクタのワークフロー（`reusable-dev-env-review.yml`・`reusable-refactor.yml`）
@@ -100,3 +101,4 @@
 - [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
 - [202612220703_renovate-automerge.md](../adr/202612220703_renovate-automerge.md)
 - [202612220732_renovate-automerge-refino.md](../adr/202612220732_renovate-automerge-refino.md)
+- [202612222256_validate-skip-closed-pr.md](../adr/202612222256_validate-skip-closed-pr.md)

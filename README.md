@@ -616,7 +616,7 @@ jobs:
 - 呼び出す側の job に書いた権限が上限になるので、`permissions` は呼び出す側に書く
 - Claude Code を動かすワークフローには `id-token: write` が要る。`claude-code-action` が、Claude の GitHub App のトークンを OIDC で取るため。無いと「Could not fetch an OIDC token」で失敗する
 - `claude.yml` には `actions: read` も要る。Claude が PR の CI の結果とログを読むため。無いと、CI が落ちた理由を聞いてもログを読めず、差分から推測するしかない。呼ばれる側が求める権限を呼ぶ側が持っていないと、ワークフローが起動時に失敗するので、呼ぶ側を先に足してから、呼ばれる側の版を上げる
-- PR のタイトルと、PR の base から head までのコミットメッセージも検査する。squash で merge すると PR のタイトルが、merge commit で merge すると PR のコミットメッセージが、そのまま既定のブランチに入るため。lefthook を通らないコミット（`--no-verify`、GitHub の画面での編集）も CI で止まる。merge commit（`Merge ...`）は commitlint が無視する。タイトルを直したときにも検査し直すように、`pull_request` の `types` に `edited` を入れる
+- PR のタイトルと、PR の base から head までのコミットメッセージも検査する。squash で merge すると PR のタイトルが、merge commit で merge すると PR のコミットメッセージが、そのまま既定のブランチに入るため。lefthook を通らないコミット（`--no-verify`、GitHub の画面での編集）も CI で止まる。merge commit（`Merge ...`）は commitlint が無視する。タイトルを直したときにも検査し直すように、`pull_request` の `types` に `edited` を入れる。閉じた PR を編集したときは検査しない
 - `.github/workflows` を actionlint と zizmor で検査する
   - actionlint は、ワークフローの構文、`${{ }}` の式、`needs`・`steps` の参照、action の入力の名前などの誤りを見る。`run:` のシェルは shellcheck で検査する
   - zizmor は、権限の広さ、checkout の資格情報の残し方、外から入る値の `run:` への埋め込みなど、セキュリティ上の問題を見る
