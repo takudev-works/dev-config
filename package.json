@@ -41,7 +41,7 @@
     "textlint": "^16.1.4",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "textlint-rule-prh": "^6.1.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "5.1.2"
   },
   "devDependencies": {
