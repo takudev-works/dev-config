@@ -1,5 +1,5 @@
 declare const _default: {
-    plugins: ("eslint" | "unicorn" | "typescript" | "oxc")[];
+    plugins: ("eslint" | "oxc" | "typescript" | "unicorn")[];
     categories: {
         correctness: "error";
     };
