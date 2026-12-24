@@ -72,6 +72,11 @@
       "description": "major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する。",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
       "automerge": true
+    },
+    {
+      "description": "digest と lock ファイルの更新には公開日時が渡らず、既定（timestamp-required）では renovate/stability-days がずっと pending になり、自動で merge されない（https://github.com/renovatebot/renovate/issues/45236）。digest は、PR を作る前に、対応する版の公開日時で 7 日待つ。issue が直ったら、この設定を消す。",
+      "matchUpdateTypes": ["digest", "pinDigest", "lockFileMaintenance"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ],
   "vulnerabilityAlerts": {

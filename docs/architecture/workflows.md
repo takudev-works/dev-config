@@ -58,6 +58,7 @@
 - Go の module を上げたあとに `go mod tidy` を回し、major で import のパスが変わるときはコードの import も書き換える
 - major の更新は、承認を待たずに依存ごとの PR で出す
 - major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する（`automerge`）。GitHub の auto-merge は使わない（`platformAutomerge: false`）
+- digest と lock ファイルの更新では、`minimumReleaseAgeBehaviour` を `timestamp-optional` にし、公開日時が無いことを理由に check `renovate/stability-days` を pending にしない
 - major と脆弱性の PR は人が merge する
 
 ## 元にした ADR
@@ -96,3 +97,4 @@
 - [202612222256_validate-skip-closed-pr.md](../adr/202612222256_validate-skip-closed-pr.md)
 - [202612222308_drop-consolidate-workflow.md](../adr/202612222308_drop-consolidate-workflow.md)
 - [202612230020_app-secret-only-dev-config.md](../adr/202612230020_app-secret-only-dev-config.md)
+- [202612241125_renovate-digest-timestamp-optional.md](../adr/202612241125_renovate-digest-timestamp-optional.md)
