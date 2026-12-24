@@ -473,6 +473,7 @@ repo の `renovate.json` で preset を読み、repo だけの事情（base の�
 | `@takudev-works/dev-config` | 自分たちで出すので、7 日待たない。package.json の版、再利用できるワークフローの呼び出し先の SHA、`renovate.json` の preset のタグを 1 本の PR で上げる |
 | Go の module | 上げたあとに `go mod tidy` を回す。major で import のパスが変わるときは、コードの import も書き換える |
 | 自動の merge | major 以外の更新と lock ファイルの更新は、必須でないものも含めてすべての check が通ったら、Renovate が次に動いたときに merge する。major と脆弱性の PR は人が merge する |
+| digest と lock ファイルの更新の待ち日数 | `minimumReleaseAgeBehaviour` を `timestamp-optional` にする。この 2 つには公開日時が渡らず、既定のままだと check `renovate/stability-days` がずっと pending になり、自動で merge されないため（[Renovate の issue 45236](https://github.com/renovatebot/renovate/issues/45236)）。digest は、PR を作る前に、対応する版の公開日時で 7 日待つ |
 | 脆弱性の PR | ラベルを `security` にする。公開から 7 日待たずに出るので、自動では merge しない |
 
 1Password CLI（`op`）は、各 repo の `mise.toml` に入れず、Homebrew の cask `1password-cli` で入れる。mise の `op` は Renovate が版を調べる先を持たず、上げられないため。
