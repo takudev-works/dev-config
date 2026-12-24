@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
-import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 import markdownlintOptions from '../src/markdownlint/markdownlint-cli2.mjs';
 import oxlintConfig from '../src/oxlint/oxlint.mjs';
@@ -31,17 +30,14 @@ const ignoredDirs = [
 
 const read = (path: string) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
 
-const readJsonc = async (path: string): Promise<Record<string, string[]>> => {
-  const { config, error } = ts.parseConfigFileTextToJson(path, await read(path));
-  if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
-  return config;
-};
+const readJson = async (path: string): Promise<Record<string, string[]>> =>
+  JSON.parse(await read(path));
 
 const readLines = async (path: string) =>
   (await read(path)).split('\n').filter((line) => line !== '' && !line.startsWith('#'));
 
 const tools: Record<string, () => Promise<string[]>> = {
-  cspell: async () => (await readJsonc('cspell/cspell.json')).ignorePaths ?? [],
+  cspell: async () => (await readJson('cspell/cspell.json')).ignorePaths ?? [],
   markdownlint: async () => markdownlintOptions.ignores,
   oxlint: async () => oxlintConfig.ignorePatterns ?? [],
   secretlint: () => readLines('secretlint/secretlintignore'),
