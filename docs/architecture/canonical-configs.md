@@ -72,7 +72,7 @@ flowchart LR
 - package manager は pnpm、runtime は Node を使う。`pnpm-workspace.yaml` には `nodeLinker: hoisted` と `minimumReleaseAge: 10080` を書く
 - 検査用の npm script は `validate` と `validate:*` にする。日常的に使うコマンドは `mise.toml` のタスク（`setup`・`validate`）にまとめる
 - Vitest の設定ファイルは `vitest.config.mts` にする
-- oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`plugins` と `rules` を足す
+- oxlint は、ルートの `oxlint.config.mts` で正本を `extends` に渡し、`ignorePatterns` には正本の一覧を展開して repo 固有の除外を足す。別の plugin が要る package は、その package の `oxlint.config.mts` で正本を `extends` し、`ignorePatterns` に正本の一覧を展開して、`plugins` と `rules` を足す
 - markdownlint は、ルートの `.markdownlint-cli2.mjs` で正本を import し、repo 固有の除外を足す
 - Python の project では、`pyproject.toml` の `[tool.ruff]` の `extend` で ruff の正本を読む。ruff・mypy・pytest・pytest-cov は project の uv の開発用の依存に入れ、`mise.toml` では入れない。ruff は `uv run --locked ruff` で動かす。Python の検査は、package.json の scripts ではなく `mise.toml` のタスク（`validate:python-*`）に書く。`[tasks.validate]` は、`depends = ["validate:*"]` で npm の script を呼ぶ `validate:npm` と一緒にまとめる。`[env]` の `_.path` に `node_modules/.bin` を足す
 - Go の project では、Go と golangci-lint を `mise.toml` で入れ、`mise.toml` のタスクで `dev-config golangci-lint`・`dev-config go-test` を動かす。入口の `main` のパッケージは、`-coverpkg` で測るパッケージを渡して外す
@@ -123,3 +123,4 @@ flowchart LR
 - [202612140241_python-canonical.md](../adr/202612140241_python-canonical.md)
 - [202612140703_python-tools-in-uv.md](../adr/202612140703_python-tools-in-uv.md)
 - [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
+- [202612270855_oxlint-spread-ignore-patterns.md](../adr/202612270855_oxlint-spread-ignore-patterns.md)

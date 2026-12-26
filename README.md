@@ -308,15 +308,15 @@ import base from '@takudev-works/dev-config/dist/oxlint.mjs';
 
 export default defineConfig({
   extends: [base],
-  ignorePatterns: ['python/**']
+  ignorePatterns: [...(base.ignorePatterns ?? []), 'python/**']
 });
 ```
 
-足すものがなければ、`extends: [base]` だけでよい。`.oxlintrc.json` にしないのは、JSON の設定では `extends` がファイルのパスしか受け付けず、package から正本を読めないため。
+`ignorePatterns` に正本の一覧を展開するのは、oxlint の `extends` が正本の `ignorePatterns` を引き継がないため。repo だけの除外がなければ、`ignorePatterns: base.ignorePatterns ?? []` と書く。`.oxlintrc.json` にしないのは、JSON の設定では `extends` がファイルのパスしか受け付けず、package から正本を読めないため。
 
 正本では `correctness` 分類のルールを `error` にし、型情報を使うルール（`typeAware`）も有効にする。型情報は、検査するファイルにいちばん近い `tsconfig.json` から `oxlint-tsgolint` が読む。Prettier と重なる書式のルールは `correctness` に無いため、ESLint での `eslint-config-prettier` に当たるものは要らない。
 
-React や Expo のようにほかの plugin が要る package では、その package の `oxlint.config.mts` で正本を `extends` に渡し、`plugins` と `rules` を足す。oxlint は検査するファイルにいちばん近い設定ファイルだけを使い、上の階層の設定とは混ぜない。そのため、モノレポの中の package の設定でも正本を `extends` に渡す必要がある。`plugins` は、`extends` に渡した設定と足した設定の和になる。一方、`options.typeAware` は repo のルートの設定にだけ効くため、package の設定では変えない。
+React や Expo のようにほかの plugin が要る package では、その package の `oxlint.config.mts` で正本を `extends` に渡し、`ignorePatterns` に正本の一覧を展開したうえで、`plugins` と `rules` を足す。oxlint は検査するファイルにいちばん近い設定ファイルだけを使い、上の階層の設定とは混ぜない。そのため、モノレポの中の package の設定でも正本を `extends` に渡す必要がある。`plugins` は、`extends` に渡した設定と足した設定の和になる。一方、`options.typeAware` は repo のルートの設定にだけ効くため、package の設定では変えない。
 
 ```ts
 import { defineConfig } from 'oxlint';
@@ -324,6 +324,7 @@ import base from '@takudev-works/dev-config/dist/oxlint.mjs';
 
 export default defineConfig({
   extends: [base],
+  ignorePatterns: base.ignorePatterns ?? [],
   plugins: ['react', 'react-perf', 'jsx-a11y', 'import']
 });
 ```
