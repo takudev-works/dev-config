@@ -12,7 +12,7 @@ export const vitestConfig = defineConfig({
 
 export const oxlintConfig = defineOxlintConfig({
   extends: [oxlintBase],
-  ignorePatterns: ['python/**']
+  ignorePatterns: [...(oxlintBase.ignorePatterns ?? []), 'python/**']
 });
 
 export const markdownlintConfig = {
