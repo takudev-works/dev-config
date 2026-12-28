@@ -19,4 +19,4 @@
 
 - 2026-12-27 に oxlint 1.98.0 で、正本が除外する `build/` のファイルを検査した。`extends: [base]` だけの設定では違反が出て、一覧を展開した設定では出なかった
 - 同じ日に oxlint の公式文書を読んだ。`ignorePatterns` が `extends` で引き継がれるかは書かれていない: <https://oxc.rs/docs/guide/usage/linter/config-file-reference.html>
-- refino・claude-config・mcp には、書き方を変えることで新しく検査から外れる、git で管理している JS と TS のファイルは無い。この repo では `dist/` のビルド結果が外れる
+- 正本の oxlint の設定を使うほかの 3 つの repo には、書き方を変えることで新しく検査から外れる、git で管理している JS と TS のファイルは無い。この repo では `dist/` のビルド結果が外れる

@@ -26,7 +26,7 @@ flowchart LR
 | markdownlint | `dist/markdownlint-cli2.mjs`。`default: true` ですべてのルールを有効にする。MD003 は `atx` とし、MD024 は同じ階層だけを検査する。MD013・MD028・MD031・MD033・MD034・MD036・MD040・MD041・MD056・MD060 は無効にする。どの repo でも検査しない対象を `ignores` に持つ |
 | cspell | 日本語の文字を検査から外す。どの repo でも検査しない対象と `**/*.local`・`**/*.local.*` を `ignorePaths` に持つ |
 | commitlint | Conventional Commits に従う。`subject-case` は検査しない |
-| secretlint | preset-recommend を使う。手元の開発用 DB の接続文字列だけを許す。除外ファイルは `secretlintignore` |
+| secretlint | preset-recommend を使う。手元の開発用 DB の接続文字列だけを許す。除外ファイルは `secretlintignore` で、どの repo でも検査しない対象と `**/.claude/settings.local.json` を持つ |
 | TypeScript | strict 系の設定。既定と同じ項目も省かずに書く |
 | oxlint | `defineConfig()` で書く。plugin の `eslint`・`typescript`・`unicorn`・`oxc` を使い、`correctness` の分類のルールを `error` にする。型情報を使うルール（`typeAware`）も有効にする。どの repo でも検査しないディレクトリを `ignorePatterns` に持つ |
 | Vitest | coverage はすべての TS（`**/*.{ts,tsx,mts,cts}`）を対象にし、テスト・型の定義・設定ファイル・テスト用のディレクトリ・どの repo でも検査しないディレクトリを外す。4 つの指標すべてで 95% を閾値にする |
@@ -124,3 +124,4 @@ flowchart LR
 - [202612140703_python-tools-in-uv.md](../adr/202612140703_python-tools-in-uv.md)
 - [202612142146_go-canonical.md](../adr/202612142146_go-canonical.md)
 - [202612270855_oxlint-spread-ignore-patterns.md](../adr/202612270855_oxlint-spread-ignore-patterns.md)
+- [202612281000_secretlint-ignore-claude-local-settings.md](../adr/202612281000_secretlint-ignore-claude-local-settings.md)
