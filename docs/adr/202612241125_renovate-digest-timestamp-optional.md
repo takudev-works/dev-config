@@ -17,8 +17,8 @@
 
 ## 確かめたこと
 
-- 2026-12-24 に、`jdx/mise-action` の digest を上げる PR 4 本で、`renovate/stability-days` が pending だった。PR は takudev-infra 200、claude-config 168、refino 628、dev-config 208。上げる先の v5.6.2 の公開は 2026-12-16 で、check が付いた 2026-12-23（UTC）には 7 日を過ぎていた
-- takudev-infra の lock ファイルの PR 154 は、2026-12-06 に作られ、2026-12-21（UTC）に人が merge したときも pending のままだった
+- 2026-12-24 に、`jdx/mise-action` の digest を上げる PR 4 本で、`renovate/stability-days` が pending だった。1 本は dev-config の PR 208 で、残りの 3 本は、ほかの repo の PR。上げる先の v5.6.2 の公開は 2026-12-16 で、check が付いた 2026-12-23（UTC）には 7 日を過ぎていた
+- 正本を使う repo の lock ファイルの PR の 1 本は、2026-12-06 に作られ、2026-12-21（UTC）に人が merge したときも pending のままだった
 - 同じ症状が Renovate の issue にあり、2026-12-24 の時点で直っていない。この設定は、そこに書かれている回避策と同じ: <https://github.com/renovatebot/renovate/issues/45236>
 - PR を作った Renovate 45.47.1 のコードを読み、`timestamp-optional` なら公開日時が無くても pending にならないこと、digest は PR を作る前に版の公開日時で待つことを確かめた
   - <https://github.com/renovatebot/renovate/blob/45.47.1/lib/workers/repository/update/branch/status-checks.ts>

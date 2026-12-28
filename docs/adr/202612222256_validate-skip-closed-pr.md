@@ -16,5 +16,5 @@
 
 ## 確かめたこと
 
-- 2026-12-22 に、dotfiles・refino・claude-config・dev-config の merge 済みの Renovate の PR 5 本で、merge の直後に動いた `dev-config / validate` が失敗していた。どれも merge の前の検査と、merge 先のブランチの検査は成功していた
-- dev-config と refino の失敗した実行のログで、`main` と `develop` が checkout されていることを確かめた
+- 2026-12-22 に、dev-config と、正本を使う 3 つの repo の merge 済みの Renovate の PR 5 本で、merge の直後に動いた `dev-config / validate` が失敗していた。どれも merge の前の検査と、merge 先のブランチの検査は成功していた
+- 失敗した実行のうち 2 つの repo のログで、merge 先のブランチが checkout されていることを確かめた

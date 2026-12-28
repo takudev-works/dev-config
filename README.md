@@ -286,6 +286,8 @@ lefthook では `--no-must-find-files` を付ける。コミットしたファ�
 
 repo だけの除外は `.secretlintignore` に書く。`dev-config secretlint` が正本の除外の後ろに足して渡す（「dev-config コマンド」を参照）。
 
+手元だけの設定ファイルのうち、`.claude/settings.local.json` だけは正本の除外で外している。Claude Code がコマンドの承認の履歴を書くファイルで、接続文字列を含みうる。secretlint は全体の gitignore（`core.excludesFile`）を読まない。`.env.local` などを外さないのは、誤ったコミットを検査で見つけるため。
+
 ### TypeScript
 
 repo の `tsconfig.json` から正本を `extends` し、`include` や `lib`、`types` など repo ごとのものだけを書く。TS か、型を検査したい JS があれば、`"validate:type": "tsc"` を足す。
