@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { runMiseTools } from './mise-tools.mjs';
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 
@@ -197,9 +198,11 @@ export const runTool = (
   [name, ...args]: string[],
   { cwd = process.cwd(), spawn = spawnSync as Spawn }: { cwd?: string; spawn?: Spawn } = {}
 ): number => {
+  if (name === 'mise-tools') return runMiseTools(args, cwd);
   const tool = name === undefined ? undefined : tools[name];
   if (tool === undefined) {
-    console.error(`使い方: dev-config <${Object.keys(tools).join('|')}> [引数...]`);
+    const names = [...Object.keys(tools), 'mise-tools'].join('|');
+    console.error(`使い方: dev-config <${names}> [引数...]`);
     return 2;
   }
   const usageError = tool.usageError?.(args);

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { runMiseTools } from './mise-tools.mjs';
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 // どの tool のディレクトリにあるかを表に持たないのは、src に正本を足すたびに表を直す手間と直し忘れを避けるため
 export const canonical = (name) => {
@@ -162,9 +163,12 @@ export const tools = {
 };
 export const resolveBin = (bin, from = moduleDir) => [join(from, '..', 'node_modules', '.bin', bin), join(from, '..', '..', '..', '.bin', bin)].find((path) => existsSync(path)) ?? bin;
 export const runTool = ([name, ...args], { cwd = process.cwd(), spawn = spawnSync } = {}) => {
+    if (name === 'mise-tools')
+        return runMiseTools(args, cwd);
     const tool = name === undefined ? undefined : tools[name];
     if (tool === undefined) {
-        console.error(`使い方: dev-config <${Object.keys(tools).join('|')}> [引数...]`);
+        const names = [...Object.keys(tools), 'mise-tools'].join('|');
+        console.error(`使い方: dev-config <${names}> [引数...]`);
         return 2;
     }
     const usageError = tool.usageError?.(args);

@@ -113,6 +113,7 @@ minimumReleaseAge: 10080
 | `commitlint` | commitlint | `--config dist/commitlintrc.json` |
 | `go-test` | go test | `-covermode=atomic -coverprofile=<一時ファイル> -coverpkg=./...`。coverage が 95% を下回れば 1 で終わる（「Go」を参照） |
 | `golangci-lint` | golangci-lint の `run` | `--config dist/golangci.yml`（repo に `.golangci.yml` などがあれば渡さない。「Go」を参照） |
+| `mise-tools` | なし（`dev-config` が自分で調べる） | mise を通さずに入れたツールを見つける（「mise」を参照） |
 | `mypy` | mypy（`uv run --locked` を通す） | `--strict`（「Python」を参照） |
 | `pytest` | pytest（`uv run --locked` を通す） | `--cov-branch --cov-fail-under=95`。`--cov=<パス>` が無ければ動かさない（「Python」を参照） |
 | `markdownlint` | markdownlint-cli2 | `--config dist/markdownlint-cli2.mjs`（repo の `.markdownlint-cli2.mjs` も重ねて効く）。repo に `.markdownlint-cli2.mjs` があれば要らないが、plugin dev-config の hook が使うので残している |
@@ -197,6 +198,7 @@ lefthook = "<版>"
 actionlint = "<版>"
 zizmor = "<版>"
 shellcheck = "<版>"
+gh = "<版>"
 
 [tasks.setup]
 description = "依存と git hook を入れる"
@@ -212,6 +214,24 @@ run = "pnpm run validate"
 `glob_matcher: doublestar` は、`**/*.md` をルート直下の md にも一致させるため。lefthook の既定では `**` が 1 階層以上の意味になり、ルート直下のファイルが検査されない。
 
 lefthook の設定そのものを共有しない（`extends` や `remotes` を使わない）のは、それらが repo の `lefthook.yml` より後に読まれて上書きするため。repo ごとの除外を `lefthook.yml` に書けなくなる。
+
+### mise
+
+開発に使う CLI は、手元でも CI でも mise で入れたものを使う。runner に初めから入っているツールは image が変わると版が変わり、`pnpm dlx` や `npx` は動かすたびに間接の依存の版が変わるため。
+
+- 版は repo の `mise.toml` に書く。1 つのワークフローだけで使うものは、ワークフローの env に版を書き、`mise install` か `mise exec` で使ってよい。版の前の行に `# renovate: datasource=<種類> depName=<名前>` と書けば、Renovate が上げる
+- ワークフローの job には `jdx/mise-action` の step を置く。使うツールだけを入れるなら、`install_args` に名前を書く
+- npm のパッケージのうち、repo の依存に入れたものは `pnpm exec` で動かす
+- `git`・`curl`・`bash` のような OS の基本のコマンドは対象にしない
+
+`reusable-validate.yml` が `dev-config mise-tools` を動かし、次のものがあれば失敗にする。各 repo の設定は要らない。手元では `pnpm exec dev-config mise-tools` で確かめられる。
+
+| 見るもの | 失敗にするもの |
+| --- | --- |
+| ワークフローと action、シェルのファイル、`package.json`、`lefthook.yml`、`mise.toml` | `pnpm dlx`、`npx`、`uvx`、`pip install`、`gem install`、`brew install`、`curl ... \| bash`、`setup-*` の action など、mise を通さない入れ方 |
+| ワークフローと action の `run` | `node`、`python3`、`gh`、`jq` など主な CLI が、`mise.toml` に無いか、job に `jdx/mise-action` が無いもの |
+
+目的があって残すときは、その行か前の行に `# mise-tools: ignore <理由>` と書く。理由が無いと効かない。スクリプトの中で使う CLI が `mise.toml` にあるかと、一覧に無い CLI は見つけられない。
 
 ### markdownlint
 
@@ -481,7 +501,7 @@ repo の `renovate.json` で preset を読み、repo だけの事情（base の�
 
 1Password CLI（`op`）は、各 repo の `mise.toml` に入れず、Homebrew の cask `1password-cli` で入れる。mise の `op` は Renovate が版を調べる先を持たず、上げられないため。
 
-設定の検査（`renovate-config-validator`）は依存が大きいので、`pnpm run validate` には入れない。renovate の版はワークフローの `RENOVATE_VERSION` に固定し、この repo の `renovate.json` で読む `customManagers:githubActionsVersions` で Renovate に上げさせる。`src/renovate/` か `renovate.json` が変わった PR でだけ、`.github/workflows/renovate-config.yml` で、ビルドした `dist/renovate.json` と `renovate.json` を検査する。動くかどうかがファイルの変更で決まるので、必須の check にはしない。各 repo では回さない。設定に誤りがあれば、Renovate がその repo の Dependency Dashboard か issue で知らせ、更新を止める。
+設定の検査（`renovate-config-validator`）は依存が大きいので、`pnpm run validate` には入れない。renovate の版はワークフローの `RENOVATE_VERSION` に固定し、preset の `customManagers:githubActionsVersions` で Renovate に上げさせる。`src/renovate/` か `renovate.json` が変わった PR でだけ、`.github/workflows/renovate-config.yml` で、ビルドした `dist/renovate.json` と `renovate.json` を検査する。動くかどうかがファイルの変更で決まるので、必須の check にはしない。各 repo では回さない。設定に誤りがあれば、Renovate がその repo の Dependency Dashboard か issue で知らせ、更新を止める。
 
 ### npm-package-json-lint
 
@@ -510,7 +530,7 @@ repo の README に「開発の準備」の節を置き、手元で最初に実�
 
 ```sh
 mise trust         # mise.toml を信頼する（信頼済みなら何もしない）
-mise install       # mise.toml の版の Node、pnpm、lefthook、actionlint、zizmor、shellcheck を入れる
+mise install       # mise.toml の版の Node、pnpm、lefthook、actionlint、zizmor、shellcheck、gh を入れる
 mise run setup     # 依存と git hook を入れる
 mise run validate  # CI と同じ検査
 ```
@@ -524,7 +544,7 @@ mise run validate  # CI と同じ検査
 
 | ワークフロー | 中身 |
 | --- | --- |
-| `.github/workflows/reusable-validate.yml` | mise で repo の `mise.toml` の版の Node と pnpm などを入れ、`pnpm install --frozen-lockfile` と `mise run validate` を回す。root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる。その前に、repo の `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査する。PR では、PR のタイトルと PR のコミットメッセージも commitlint で検査する |
+| `.github/workflows/reusable-validate.yml` | mise で repo の `mise.toml` の版の Node と pnpm などを入れ、`pnpm install --frozen-lockfile` と `mise run validate` を回す。root の `mise.toml` に `monorepo_root = true` があれば、`mise install --monorepo` で各 app の `mise.toml` のツールも入れる。その前に、repo の `.github/workflows` を actionlint と zizmor で、シェルスクリプトを shellcheck で検査し、mise を通さないツールを `dev-config mise-tools` で探す。PR では、PR のタイトルと PR のコミットメッセージも commitlint で検査する |
 | `.github/workflows/reusable-claude.yml` | issue や PR のコメントの `@claude` で Claude Code を動かす。書き手が repo の OWNER・MEMBER・COLLABORATOR のときだけ動く |
 | `.github/workflows/reusable-dev-env-review.yml` | Claude Code に repo の開発環境と文書を見直させ、直したほうがよいものを PR で出させる。見るものは「開発環境と文書の見直し」にある |
 | `.github/workflows/reusable-refactor.yml` | Claude Code に、振る舞いを変えずにコードを読みやすく直せるところを探させ、PR で出させる。見るものは「リファクタ」にある |
@@ -734,7 +754,7 @@ v3.1.0 と v4.0.0 のタグは、package.json の版が `3.0.0` のまま打っ�
 
 ```sh
 mise trust         # mise.toml を信頼する（信頼済みなら何もしない）
-mise install       # mise.toml の版の Node、pnpm、lefthook、actionlint、zizmor、shellcheck を入れる
+mise install       # mise.toml の版の Node、pnpm、lefthook、actionlint、zizmor、shellcheck、gh、jq を入れる
 mise run setup     # 依存と git hook を入れる
 mise run validate  # CI と同じ検査
 ```

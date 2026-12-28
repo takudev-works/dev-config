@@ -5,6 +5,8 @@ lefthook = "2.3.3"
 actionlint = "1.7.12"
 zizmor = "1.33.1"
 shellcheck = "0.12.0"
+gh = "2.108.0"
+jq = "1.8.2"
 
 [tasks.setup]
 description = "依存と git hook を入れる"
