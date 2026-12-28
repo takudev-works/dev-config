@@ -31,4 +31,5 @@ jobs:
       - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5
         with:
           install_args: node pnpm
+      # mise-tools: ignore 間接の依存 @yarnpkg/libzip に provenance の無い版があり、mise が入れるのを断るため。pnpm は mise のもので、版も固定している
       - run: pnpm dlx --package "renovate@$RENOVATE_VERSION" renovate-config-validator dist/renovate.json renovate.json

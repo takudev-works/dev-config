@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "takudev-works の repo に共通の Renovate の設定",
-  "extends": ["config:recommended"],
+  "extends": ["config:recommended", "customManagers:githubActionsVersions"],
   "labels": ["dependencies"],
   "schedule": ["before 9am every weekday"],
   "timezone": "Asia/Tokyo",

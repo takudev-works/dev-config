@@ -67,4 +67,9 @@ jobs:
           # runner の shellcheck を使わせないのは、版が runner の image で変わり、repo によって結果が変わるため
           mise exec "$shellcheck_tool" "$actionlint_tool" -- node "$cli" actionlint
           mise exec "$zizmor_tool" -- node "$cli" zizmor .github/workflows
+      - name: mise を通さないツールが無いかを検査する
+        run: |
+          cli=node_modules/@takudev-works/dev-config/dist/cli.mjs
+          [ -f "$cli" ] || cli=dist/cli.mjs
+          node "$cli" mise-tools
       - run: mise run validate

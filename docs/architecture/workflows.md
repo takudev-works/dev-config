@@ -16,6 +16,7 @@
   - check の名前は `dev-config / validate` になる。PR のタイトルを編集したときも検査し直すため、呼ぶ側の `pull_request` の `types` に `edited` を入れる
   - actionlint・zizmor・shellcheck の版は、repo の `mise.toml` にあるものを優先し、なければワークフローの env の版を使う
   - actionlint・zizmor の設定の選び方と引数は、手元の lefthook と同じ `dev-config` コマンドで決める
+  - `dev-config mise-tools` で、mise を通さずに入れたツールと、`mise.toml` に無い CLI の使用を見つけて失敗にする
   - 検査の入口は、repo の `mise.toml` の `[tasks.validate]` にする
   - PR に push すると、前のコミットの実行を取り消す。PR のタイトルや本文の編集で動いた実行は、ほかの実行を取り消さず、取り消されもしない
   - 閉じた PR（merge した PR を含む）の編集では、job を skip する
@@ -42,10 +43,11 @@
 | `org-requirements.yml` | PR と main への push | この repo を `reusable-validate.yml` で検査する |
 | `release-pr.yml` | 平日 9:00（日本時間） | 版を上げる PR を出す（[release.md](release.md)） |
 | `release-tag.yml` | main への push | タグと GitHub Release を作る（[release.md](release.md)） |
-| `renovate-config.yml` | `src/renovate/` か `renovate.json` が変わった PR | `dist/renovate.json` と `renovate.json` を `renovate-config-validator` で検査する。renovate の版は `RENOVATE_VERSION` に固定する。必須の check にはしない |
+| `renovate-config.yml` | `src/renovate/` か `renovate.json` が変わった PR | `dist/renovate.json` と `renovate.json` を `renovate-config-validator` で検査する。renovate の版は `RENOVATE_VERSION` に固定し、mise の pnpm の `pnpm dlx` で動かす。必須の check にはしない |
 
 - 各 repo で重なる設定を探す作業は、GitHub Actions ではなく、手元の Mac の Claude の定期タスク「毎週の整合性チェック」が毎週月曜に行う。定期タスクは報告だけをし、PR は人が返事をしたあとに出す
 - `release-pr.yml` の PR の作成には、組織の GitHub App `takudev-dev-config`（権限は Contents と Pull requests の Read and write）を使う。Client ID と秘密鍵は、組織の secret `ORG_DEV_CONFIG_APP_CLIENT_ID` と `ORG_DEV_CONFIG_APP_PRIVATE_KEY` にある。これらの secret を読める repo は、dev-config だけ
+- この repo のワークフローで使う `gh` と `jq` も、mise で入れる
 - この repo のワークフローも actionlint と zizmor で検査する。checkout には `persist-credentials: false` を付ける
 
 ## Renovate の preset
@@ -60,6 +62,7 @@
 - major 以外の更新と lock ファイルの更新は、すべての check が通ったら Renovate が merge する（`automerge`）。GitHub の auto-merge は使わない（`platformAutomerge: false`）
 - digest と lock ファイルの更新では、`minimumReleaseAgeBehaviour` を `timestamp-optional` にし、公開日時が無いことを理由に check `renovate/stability-days` を pending にしない
 - major と脆弱性の PR は人が merge する
+- ワークフローの env に書いた版は、前の行の `# renovate: datasource=... depName=...` を読んで上げる（`customManagers:githubActionsVersions`）
 
 ## 元にした ADR
 
@@ -98,3 +101,4 @@
 - [202612222308_drop-consolidate-workflow.md](../adr/202612222308_drop-consolidate-workflow.md)
 - [202612230020_app-secret-only-dev-config.md](../adr/202612230020_app-secret-only-dev-config.md)
 - [202612241125_renovate-digest-timestamp-optional.md](../adr/202612241125_renovate-digest-timestamp-optional.md)
+- [202612281120_detect-non-mise-tools.md](../adr/202612281120_detect-non-mise-tools.md)
