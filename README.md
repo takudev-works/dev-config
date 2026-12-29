@@ -87,7 +87,7 @@ nodeLinker: hoisted
 minimumReleaseAge: 10080
 ```
 
-`pnpm-workspace.yaml` の設定は正本から配れないので、どちらも各 repo に書く。
+どちらも正本からは配らず、各 repo に書く。`pnpm-workspace.yaml` は、この repo を依存として入れる前に読まれるため。pnpm には設定を配る [config dependencies](https://pnpm.io/config-dependencies) もあるが、npm の registry にあって `dependencies` を持たない package でしか使えない。この repo は GitHub から直接入れ、ツール本体を `dependencies` に持つので、当てはまらない。
 
 ほかに次のことが要る。
 
@@ -730,7 +730,7 @@ dev-config の main ではなく各 repo が使っている版と比べるのは
 
 変更は PR で出す。版を上げるときは、PR で package.json の `version` を上げる。merge すると `.github/workflows/release-tag.yml` が、そのコミットに同じ版のタグ（`v` に版を付けたもの）を打ち、前のタグからの PR を並べた GitHub Release を作る。各 repo の Renovate の PR に、この変更点が載る。その版のタグがもうあれば何もしない。タグは手で打たない。各 repo は Renovate などでタグを更新する。
 
-Renovate の PR のように版を上げずに merge した変更も各 repo に届くように、`.github/workflows/release-pr.yml` が平日 9:00（日本時間）に、版を上げる PR を `chore/release` のブランチで出す。Renovate も平日に動くので、それに合わせている。前のタグから差分が無い日は出さない。上げる版は、前のタグからのコミットの型で決める。`feat` があれば minor、それ以外は patch を上げる。破壊的変更（`!` や `BREAKING CHANGE`）があるときは PR を出さず、開いている PR も閉じる。major の版は人が上げる。PR がもう開いていれば、その日の main で作り直す。merge は人が行い、merge すると上の `release-tag.yml` がタグと GitHub Release を作る。PR を出すのは組織の GitHub App `takudev-dev-config`（「正本と各 repo の重なりを片付ける」を参照）で、GITHUB_TOKEN で作った PR では CI が動かないため。
+Renovate の PR のように版を上げずに merge した変更も各 repo に届くように、`.github/workflows/release-pr.yml` が平日 9:00（日本時間）に、版を上げる PR を `chore/release` のブランチで出す。Renovate も平日に動くので、それに合わせている。前のタグから差分が無い日は出さない。上げる版は、前のタグからのコミットの型で決める。`feat` があれば minor、それ以外は patch を上げる。破壊的変更（`!` や `BREAKING CHANGE`）があるときは PR を出さず、開いている PR も閉じる。major の版は人が上げる。PR がもう開いていれば、その日の main で作り直す。merge は人が行い、merge すると上の `release-tag.yml` がタグと GitHub Release を作る。PR を出すのは組織の GitHub App `takudev-dev-config`（権限と secret は `docs/architecture/workflows.md` を参照）。`GITHUB_TOKEN` で作った PR では、書き込みの権限を持つ人が承認するまで CI が動かず、必須の check が付かないため（[GitHub の文書](https://docs.github.com/en/actions/concepts/security/github_token)）。
 
 v3.1.0 と v4.0.0 のタグは、package.json の版が `3.0.0` のまま打った。各 repo がタグのコミットの SHA を参照しているので、打ち直していない。
 
