@@ -53,7 +53,7 @@
 ## Renovate の preset
 
 - 各 repo の `renovate.json` では、`github>takudev-works/dev-config//dist/renovate#<タグ>` から preset を読む。この repo だけはタグを付けず、main ブランチの preset を読む
-- Renovate は平日の 9 時より前（日本時間）に動く。lock ファイルの更新は月曜の 9 時より前に実行する
+- Renovate が動く時間帯は決めない。lock ファイルの更新だけは月曜（日本時間）に行う
 - PR にはラベル `dependencies` を付け、担当は `t-i-0414` にする。コミットメッセージの先頭は `chore:` とし、脆弱性の PR にはラベル `security` を付ける。同時に開く PR は 5 本まで
 - 公開から 7 日たった版だけを更新対象とし、範囲指定の下限も上げる
 - npm・Python・Go・GitHub Actions・mise・Terraform のそれぞれで、major 以外の更新を 1 本の PR にまとめる。mise の Terraform は Terraform の PR に入れる
@@ -102,3 +102,4 @@
 - [202612230020_app-secret-only-dev-config.md](../adr/202612230020_app-secret-only-dev-config.md)
 - [202612241125_renovate-digest-timestamp-optional.md](../adr/202612241125_renovate-digest-timestamp-optional.md)
 - [202612281120_detect-non-mise-tools.md](../adr/202612281120_detect-non-mise-tools.md)
+- [202612312010_renovate-no-time-window.md](../adr/202612312010_renovate-no-time-window.md)
