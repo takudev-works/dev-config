@@ -38,7 +38,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "secretlint": "^14.1.0",
-    "textlint": "^16.2.0",
+    "textlint": "^16.2.1",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "textlint-rule-prh": "^6.1.1",
     "typescript": "^7.1.2",
